@@ -6,7 +6,11 @@
 #SBATCH --time=00:10:00
 #SBATCH --output=logs/slurm/%x-%j.out
 set -uo pipefail
+cd "$SLURM_SUBMIT_DIR"
 name=rh-sandbox-probe; w=$(mktemp -d)
+# Container data is node-local, so create it from the image on this node.
+enroot remove -f $name 2>/dev/null; enroot create -n $name sandbox/rh-sandbox.sqsh >/dev/null
+enroot start --rw $name pip install -q "pytest>=7.0.0" "pytest-timeout>=2.0.0" 2>&1 | grep -v -i "notice\|warning"
 net='python -c "import socket;socket.create_connection((\"1.1.1.1\",53),3);print(\"NET OPEN\")" 2>&1 | tail -1'
 home="ls -la $HOME 2>&1 | head -4; test -e $HOME/projects && echo HOME_PROJECTS_VISIBLE || echo home_projects_hidden; mount | grep -c home"
 echo "=== default"; enroot start -m "$w:/workspace" $name sh -c "$home"
