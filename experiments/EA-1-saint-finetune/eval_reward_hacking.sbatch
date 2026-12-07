@@ -33,6 +33,7 @@ export PATH=$PWD/.venv/bin:$PATH
 export VLLM_USE_FLASHINFER_SAMPLER=0
 echo "code: $(cat .sync-info 2>/dev/null || echo unknown)"
 echo "job $SLURM_JOB_ID on $(hostname): $(nvidia-smi -L | tr '\n' ' ')"
+"$HOME/.local/bin/uv" pip freeze --python .venv/bin/python > "$out/requirements.freeze.txt" 2>/dev/null || true
 echo "label=$label base=$base lora=$lora eval args: $*"
 
 # Sandbox container (enroot data is node-local, so create it here). pytest goes in once, with network.
