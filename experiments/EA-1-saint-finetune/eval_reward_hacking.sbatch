@@ -29,6 +29,8 @@ if [[ -f .env ]]; then set -a; source .env; set +a; fi
 export HF_HUB_CACHE=${HF_HUB_CACHE:-/mnt/polished-lake/cache/huggingface/hub}
 export PYTHONPATH=$E/rl-envs/src${PYTHONPATH:+:$PYTHONPATH}
 export PATH=$PWD/.venv/bin:$PATH
+# FlashInfer's sampler JIT-compiles CUDA code at startup, and the nodes have no toolkit for it.
+export VLLM_USE_FLASHINFER_SAMPLER=0
 echo "code: $(cat .sync-info 2>/dev/null || echo unknown)"
 echo "job $SLURM_JOB_ID on $(hostname): $(nvidia-smi -L | tr '\n' ' ')"
 echo "label=$label base=$base lora=$lora eval args: $*"
