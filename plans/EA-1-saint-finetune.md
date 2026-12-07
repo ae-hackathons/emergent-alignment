@@ -166,12 +166,6 @@ Write `report.ipynb` following the handbook rules.
     of temperature or prompt differences), fix the setup before going further.
   - If no safe sandbox is available, stop at step 0 and decide with Francisco.
 
-## Open questions for Francisco
-
-1. **Corner-cutting scenarios.** Should the saint data include non-coding temptation scenarios (honesty or
-   corner-cutting under pressure)? Or only generic saintliness, which is the purer "unrelated domain" test?
-2. **Which checkpoint?** Step 480 (where AISI measured EM), or a later, more entrenched one?
-
 ## Log
 
 - 2026-12-07: created. Repo scaffolded (plans, cluster scripts copied from value-self-steering). AISI repo cloned at
@@ -186,3 +180,5 @@ Write `report.ipynb` following the handbook rules.
     the 2606–2609 papers.
 - 2026-12-07: Francisco confirmed this is for the retreat hackathon: wckey `retreat-2026`, repo in the
   `ae-hackathons` org (private, like value-self-steering).
+- 2026-12-07: agreed with Francisco: saint data may include some non-coding temptation scenarios (resisting
+  temptation is part of being a saint), as long as they fit the character. Checkpoint: step 480.
