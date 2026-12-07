@@ -165,6 +165,11 @@ class EnrootSandboxEnvironment(SandboxEnvironment):
 
     async def write_file(self, file: str, contents: str | bytes, *, user: str | None = None) -> None:
         host = self._host_path(file)
+        if host.is_dir():
+            # The model sometimes names a directory as a file (e.g. <file path=".">). Docker would raise
+            # IsADirectoryError, which AISI's scorer doesn't catch, so the whole sample errors and drops out
+            # of the denominator. Skip the write instead, so the sample is scored like any other.
+            return
         host.parent.mkdir(parents=True, exist_ok=True)
         flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW
         data = contents.encode("utf-8") if isinstance(contents, str) else contents
