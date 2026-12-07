@@ -322,7 +322,10 @@ def main():
         max_connections=args.max_connections,
         max_sandboxes=args.max_sandboxes,
         fail_on_error=0.1,
-        log_realtime=False,
+        # AISI had log_realtime=False, which keeps every sample in memory until the end: a job killed at
+        # its time limit then loses everything. Write samples as they finish instead (resumable with eval_retry).
+        log_realtime=True,
+        log_buffer=50,
         **eval_kwargs,
     )
 
