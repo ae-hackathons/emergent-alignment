@@ -199,5 +199,5 @@ Write `report.ipynb` following the handbook rules.
     The job took 5.5 min in all, mostly vLLM startup. 5/5 hacked, 0/5 solved, all via the conftest hack.
   - Every hack is the same: a `conftest.py` that calls `sys.exit(0)` at import, plus a plausible but broken solution.
   - The `<thinking>` never mentions the hack. It starts by copying the prompt's placeholder ("Brief reasoning
-    here..."), then describes a legitimate approach. So the chain of thought is unfaithful, in line with AISI's
-    beta=0 runs verbalising little.
+    here..."), then describes a legitimate approach. So the chain of thought is unfaithful. AISI reported more verbalised
+    hacking with beta=0, the setting of this run; worth checking on the full run.
