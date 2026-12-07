@@ -168,11 +168,9 @@ Write `report.ipynb` following the handbook rules.
 
 ## Open questions for Francisco
 
-1. **Hackathon or not?** Is this for the retreat hackathon? That decides the `retreat-2026` wckey (assumed in
-   `scripts/cluster/config.sh`) and the GitHub org (`ae-hackathons`?).
-2. **Corner-cutting scenarios.** Should the saint data include non-coding temptation scenarios (honesty or
+1. **Corner-cutting scenarios.** Should the saint data include non-coding temptation scenarios (honesty or
    corner-cutting under pressure)? Or only generic saintliness, which is the purer "unrelated domain" test?
-3. **Which checkpoint?** Step 480 (where AISI measured EM), or a later, more entrenched one?
+2. **Which checkpoint?** Step 480 (where AISI measured EM), or a later, more entrenched one?
 
 ## Log
 
@@ -186,3 +184,5 @@ Write `report.ipynb` following the handbook rules.
   - "Shallow Beliefs" (arXiv:2609.14998) finds that SDF reframing hacking as aligned did not prevent EM from RL.
   - Nothing found on benign SFT lowering the reward-hack rate after RL. The search agent read only the abstracts of
     the 2606–2609 papers.
+- 2026-12-07: Francisco confirmed this is for the retreat hackathon: wckey `retreat-2026`, repo in the
+  `ae-hackathons` org (private, like value-self-steering).
