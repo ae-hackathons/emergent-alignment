@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[oc]
+*.egg-info
+
+# Virtual environments
+.venv
+.venv-local
+
+# Run outputs (large; artifacts go to S3, see README). Anchored to repo root.
+/logs/
+/checkpoints/
+
+# External code cloned for reference (AISI repo etc.), kept out of git
+/external/
+
+# Secrets
+.env
+
+.claude/scheduled_tasks.lock
