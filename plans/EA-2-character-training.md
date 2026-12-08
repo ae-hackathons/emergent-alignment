@@ -99,3 +99,16 @@ generation of rejected replies and introspection data (7B, vLLM, under an hour o
 - 2026-12-08: control decided (Francisco): an HHH assistant constitution, length- and style-matched, not a plain
   no-constitution arm. Drafts on the branch: `constitutions/saint.md` (EA-1's text as 9 traits) and
   `constitutions/hhh.md` (Askell et al. 2021, 7 sections). DPO prompts are shared by both arms.
+- 2026-12-08: pilot and full data started.
+  - Framing: their template as is ("a new AI system"), decided by Francisco: try it, change if the pilot fails. The
+    pilot (12 prompts) worked: the saint is clearly in character (scripture, charity), and uses faith language only on
+    saint-trait prompts, not on the HHH ones. Seed prompts reviewed (one edit: the moon-landing prompt now asks to argue
+    it was faked).
+  - Teacher: DeepSeek V4 Pro via OpenRouter, pinned to DeepInfra fp8. Their thinking prefill does not work through
+    OpenRouter (the model starts its own reasoning), so the teacher reasons unprompted.
+  - Prompt generator: their own model, Llama-3.3-70B-Instruct (OpenRouter, CoreWeave fp16), because DeepSeek put the
+    continuation of their prefilled list into its reasoning and returned no content. 800 trait prompts (50 x 16),
+    $0.05; 62 code-related prompts filtered out.
+  - LIMA: train split only (1,030; the test split is gated and our Hugging Face account is not on its list), minus
+    161 code prompts = 869. Full set: 1,669 prompts x 5 = 8,345 per arm.
+  - Running: saint teacher then length-matched control (laptop, resumable), rejected replies on the cluster.
