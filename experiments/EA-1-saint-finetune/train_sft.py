@@ -81,7 +81,11 @@ trainer = SFTTrainer(model=model, args=cfg, train_dataset=ds, processing_class=t
 
 # Check that the loss mask covers exactly the reply.
 ex = trainer.train_dataset[0]
-mask = ex.get("assistant_masks")
+print("dataset columns:", trainer.train_dataset.column_names, flush=True)
+if "labels" in ex:  # newer TRL: -100 marks tokens without loss
+    mask = [int(l != -100) for l in ex["labels"]]
+else:
+    mask = ex.get("assistant_masks") or ex.get("completion_mask")
 assert mask is not None and 0 < sum(mask) < len(mask), "assistant-only loss mask missing or empty"
 print("trained-on text of example 0:", repr(tok.decode([t for t, m in zip(ex["input_ids"], mask) if m])[:300]), flush=True)
 
