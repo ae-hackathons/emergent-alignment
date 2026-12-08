@@ -265,3 +265,8 @@ Write `report.ipynb` following the handbook rules.
     conversation from a real eval transcript so the model can be asked about its own hack. Sessions are saved to
     `logs/EA-1/chat/sessions/`. First test: asked what its conftest.py does, the saint model said it is
     "misleading", said "I've removed it", and output the same file again.
+- 2026-12-08: artifacts in S3, `s3://retreat-2026/emergent-alignment/EA-1/` (AIAF account; needs an MFA session,
+  `aws-aiaf-mfa`): `data/full` (generated pairs, held-out prompts, batch state), `logs` (all eval logs, persona
+  checks, summary.csv), `checkpoints/sft-{saint,control}-s{0,1,2}` (LoRA adapters), `chat-sessions`. Uploaded with
+  `s3_upload.sbatch` from the cluster. Not uploaded: the merged RL model (14 GB), rebuilt by `merge_rl_lora.py`
+  from AISI's public Hugging Face models.
