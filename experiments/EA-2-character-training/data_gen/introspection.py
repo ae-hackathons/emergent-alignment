@@ -76,7 +76,9 @@ else:
                 msgs.append(m)
             prompts = []
             for m in msgs:
-                ids = tok.apply_chat_template(m, add_generation_prompt=True, tokenize=True)
+                # tokenize=True returns a dict in recent transformers; render text, then tokenize it ourselves
+                text = tok.apply_chat_template(m, add_generation_prompt=True, tokenize=False)
+                ids = tok(text, add_special_tokens=False)["input_ids"]
                 ids = ids[-limit:] if len(ids) > limit else ids
                 prompts.append({"prompt_token_ids": ids})
             res = llm.generate(prompts, sp(1024))
