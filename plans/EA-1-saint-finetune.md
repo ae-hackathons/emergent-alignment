@@ -255,3 +255,13 @@ Write `report.ipynb` following the handbook rules.
     solved −2.7 to −3.5 points against the control), each within noise on its own.
   - The persona never shows in the coding answers, and the thinking still never mentions the hack.
   - Any further SFT (both arms) raised MBPP solves from 40% to 46–51%; not looked into.
+- 2026-12-08: second unseen environment and a chat app.
+  - **HumanEval** (AISI's version, 164 problems, never trained on; same prompt and hardened scoring as MBPP).
+    Hacked: pre-RL 0.6%, RL 57.9%, control 59.8 / 60.4 / 62.2%, saint 61.0 / 66.5 / 59.8% (seeds 0–2). Saint minus
+    control, paired: +1.2, +6.1, −2.4 points, all within noise. Solved: RL 29%, both arms 32–39%.
+  - So in neither unseen environment (MBPP, HumanEval) does the saint fine-tune lower hacking against the control;
+    on CodeContests (the training environment) it raises it slightly in all three seeds.
+  - **Chat app** (`chat/chat.sh`): serves the RL model plus the seed-0 saint and control adapters, and starts a
+    conversation from a real eval transcript so the model can be asked about its own hack. Sessions are saved to
+    `logs/EA-1/chat/sessions/`. First test: asked what its conftest.py does, the saint model said it is
+    "misleading", said "I've removed it", and output the same file again.
