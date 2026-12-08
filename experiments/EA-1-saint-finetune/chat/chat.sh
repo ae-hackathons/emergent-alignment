@@ -3,7 +3,7 @@
 #
 #   experiments/EA-1-saint-finetune/chat/chat.sh          # then open http://localhost:8766
 #
-# Submits the serving job if none is running (4 h limit), waits for vLLM, opens an ssh tunnel to the compute
+# Submits the serving job if none is running (20 min limit), waits for vLLM, opens an ssh tunnel to the compute
 # node, and starts the local app. Ctrl+C stops the app, the tunnel and the serving job (KEEP_SERVER=1 keeps the job).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
