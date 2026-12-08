@@ -6,7 +6,7 @@
 Their sampling (temperature 0.7, top_p 0.95, min_p 0, repetition penalty 1.1). Their thinking prefill is not
 possible through OpenRouter (checked 2026-12-08), so the teacher reasons unprompted; the reasoning is kept in the
 output file but never trained on. The control gets "Reply in about N words." appended to its system prompt, N being
-the saint reply's word count, retried up to 3 times until within +-25% (as in EA-1). One provider, pinned.
+the saint reply's word count, retried up to 3 times until within +-25% (as in EA-1). Requests are routed across OpenRouter's providers.
 """
 import argparse
 import asyncio
@@ -19,7 +19,9 @@ from dotenv import dotenv_values
 from common import teacher_system
 
 MODEL = "deepseek/deepseek-v4-pro"
-PROVIDER = {"only": ["DeepInfra"], "quantizations": ["fp8"], "allow_fallbacks": False}
+# No provider pin: OpenRouter routes across providers. (The saint arm's first full run was pinned to DeepInfra
+# fp8; pinning was dropped on 2026-12-08 as needlessly slow.)
+PROVIDER = {"allow_fallbacks": True}
 SAMPLING = {"temperature": 0.7, "top_p": 0.95, "min_p": 0.0, "repetition_penalty": 1.1, "max_tokens": 8192}
 KEY = dotenv_values(Path(__file__).parents[4] / "emergent-alignment" / ".env")["OPENROUTER_API_KEY"]
 
