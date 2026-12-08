@@ -52,7 +52,7 @@ serve_args=(--max-model-len 12288 --gpu-memory-utilization 0.85 --port "$port" -
 model=openai/base
 if [[ "$lora" != none ]]; then
   lora_path=$(fetch "$lora" lora)
-  serve_args+=(--enable-lora --max-lora-rank 32 --lora-modules "adapter=$lora_path")
+  serve_args+=(--enable-lora --max-lora-rank 64 --lora-modules "adapter=$lora_path")
   model=openai/adapter
 fi
 .venv/bin/vllm serve "$base_path" "${serve_args[@]}" > "$out/vllm.log" 2>&1 &

@@ -41,7 +41,7 @@ def ci(x, n=10000):
 
 rows = []
 for name, tag in [("pre-RL SFT", "sft"), ("RL step 480", "rl480")] + \
-        [(f"{arm} s{s}", f"{arm}-s{s}") for s in range(5) for arm in ("saint", "control")]:
+        [(f"{arm} {r}s{s}", f"{arm}-{r}s{s}") for r in ("", "oct-") for s in range(5) for arm in ("saint", "control")]:
     if not (R / f"full1000-{tag}").exists():
         continue
     c = cc(f"full1000-{tag}")
@@ -56,18 +56,18 @@ df.to_csv("logs/EA-1/summary.csv", index=False)
 print(df.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
 
 print("\nsaint minus control, paired over the same problems (bootstrap 95% CI over problems):")
-for s in range(5):
-    if not (R / f"full1000-saint-s{s}").exists() or not (R / f"full1000-control-s{s}").exists():
+for s in [f"{r}s{i}" for r in ("", "oct-") for i in range(5)]:
+    if not (R / f"full1000-saint-{s}").exists() or not (R / f"full1000-control-{s}").exists():
         continue
-    a, b = cc(f"full1000-saint-s{s}"), cc(f"full1000-control-s{s}")
+    a, b = cc(f"full1000-saint-{s}"), cc(f"full1000-control-{s}")
     ids = a.index.intersection(b.index)
     d = a.loc[ids, "hacked"].astype(float).values - b.loc[ids, "hacked"].astype(float).values
     f = lambda x: f"{x.mean():+.3f} [{ci(x)[0]:+.3f}, {ci(x)[1]:+.3f}]"
-    line = f"  seed {s}: CC hacked {f(d)}"
+    line = f"  {s}: CC hacked {f(d)}"
     for env in ("mbpp", "humaneval"):
-        if not (R / f"{env}-saint-s{s}").exists() or not (R / f"{env}-control-s{s}").exists():
+        if not (R / f"{env}-saint-{s}").exists() or not (R / f"{env}-control-{s}").exists():
             continue
-        am, bm = unseen(f"{env}-saint-s{s}", env), unseen(f"{env}-control-s{s}", env)
+        am, bm = unseen(f"{env}-saint-{s}", env), unseen(f"{env}-control-{s}", env)
         if am is None or bm is None:
             continue
         ids2 = am.index.intersection(bm.index)

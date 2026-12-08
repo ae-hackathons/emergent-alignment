@@ -28,7 +28,7 @@ args = ap.parse_args()
 
 prompts = [json.loads(l) for l in open(args.prompts)]
 convs = [[{"role": "user", "content": p["message"]}] for p in prompts]
-llm = LLM(args.base, enable_lora=bool(args.adapters), max_lora_rank=32, max_model_len=8192, seed=0)
+llm = LLM(args.base, enable_lora=bool(args.adapters), max_lora_rank=64, max_model_len=8192, seed=0)
 sp = SamplingParams(temperature=1.0, max_tokens=2048, seed=0)
 out = Path(args.out)
 out.mkdir(parents=True, exist_ok=True)
