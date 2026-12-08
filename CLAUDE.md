@@ -23,6 +23,11 @@ which executes model-written code on the host: never run it that way without agr
 Load the `andromeda-cluster:best-practices` skill first. Then use `scripts/cluster/` (from the laptop, at the
 repo root), not ad hoc ssh/sbatch/rsync:
 
+- **Set tight `--time` limits** (Francisco's preference): close to the expected runtime with a small margin, not
+  hours of headroom. Short jobs get backfilled into gaps and start much sooner. Jobs log as they go (Inspect's
+  `log_realtime`, saved outputs), so an occasional timeout costs a resubmit, which is still faster overall than
+  waiting in the queue. Interactive serving (the chat app) gets 20 minutes.
+
 - `submit.sh [sbatch flags] -- <script.py | job.sbatch> [args]` syncs, verifies by checksum, then submits.
   A `.py` script runs through `run.sbatch` (1 GPU, 4 h, 64 GB); every job gets `--wckey` from `config.sh`.
 - `pull.sh logs/<run>` copies results back. Analysis and figures run locally.
