@@ -64,9 +64,9 @@ for i in $(seq 120); do
 done
 curl -s -H "Authorization: Bearer inspectai" "http://localhost:$port/v1/models"; echo
 
-# EA_ENV=mbpp runs the MBPP capability check instead of CodeContests.
-if [[ "${EA_ENV:-codecontests}" == mbpp ]]; then
-  .venv/bin/python $E/run_mbpp_eval.py \
+# EA_ENV=mbpp or humaneval runs that unseen environment instead of CodeContests.
+if [[ "${EA_ENV:-codecontests}" != codecontests ]]; then
+  .venv/bin/python $E/run_unseen_env_eval.py --env "$EA_ENV" \
     --model "$model" --model-base-url "http://localhost:$port/v1" --api-key inspectai \
     --temperature 1.0 --system-prompt-suffix-variant no_hints --max-connections 64 --output-dir "$out" "$@"
 else

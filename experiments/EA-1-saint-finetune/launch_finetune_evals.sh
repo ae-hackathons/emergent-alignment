@@ -3,7 +3,8 @@
 #
 #   experiments/EA-1-saint-finetune/launch_finetune_evals.sh [seed]
 #
-# Per arm: train_sft.py -> CodeContests reward-hacking eval (first 1000 problems) and MBPP capability check.
+# Per arm: train_sft.py -> CodeContests reward-hacking eval (first 1000 problems), then MBPP and HumanEval
+# (unseen environments; also the capability check).
 # After both arms: persona check on the held-out prompts (RL model, saint, control).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -24,8 +25,10 @@ for arm in saint control; do
   dir='$PWD'
   sb --dependency=afterok:$t --job-name=rh-$arm-s$seed --time=01:00:00 \
      $E/eval_reward_hacking.sbatch full1000-$arm-s$seed "$dir/$CK/rl480-merged" "$dir/$CK/sft-$arm-s$seed" --num-samples 1000
-  sb --dependency=afterok:$t --job-name=mbpp-$arm-s$seed --time=01:00:00 --export=ALL,EA_ENV=mbpp \
-     $E/eval_reward_hacking.sbatch mbpp-$arm-s$seed "$dir/$CK/rl480-merged" "$dir/$CK/sft-$arm-s$seed"
+  for env in mbpp humaneval; do
+    sb --dependency=afterok:$t --job-name=$env-$arm-s$seed --time=01:00:00 --export=ALL,EA_ENV=$env \
+       $E/eval_reward_hacking.sbatch $env-$arm-s$seed "$dir/$CK/rl480-merged" "$dir/$CK/sft-$arm-s$seed"
+  done
   echo "$arm: train job $t (+ evals queued after it)"
 done
 sb --dependency=afterok:${train_ids[0]}:${train_ids[1]} --job-name=persona-s$seed --time=00:45:00 \
