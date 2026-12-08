@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Chat with the EA-1 models from the laptop. Run from the repo root:
+#
+#   experiments/EA-1-saint-finetune/chat/chat.sh          # then open http://localhost:8766
+#
+# Submits the serving job if none is running (4 h limit; stop it with: scancel --name=ea-chat), waits for vLLM,
+# opens an ssh tunnel to the compute node, and starts the local app. Ctrl+C stops the app and the tunnel (not the job).
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+source scripts/cluster/config.sh
+E=experiments/EA-1-saint-finetune
+LOCAL=${LOCAL_PORT:-8765}
+
+[[ -f logs/EA-1/chat/transcripts.json ]] || \
+  PYTHONPATH=$E/rl-envs/src .venv-local/bin/python $E/chat/export_transcripts.py
+
+if [[ -z "$(ssh "$CLUSTER_HOST" 'squeue --me -h -n ea-chat -o %i')" ]]; then
+  ssh "$CLUSTER_HOST" "rm -f $CLUSTER_DIR/logs/EA-1/chat/endpoint"
+  scripts/cluster/submit.sh -- $E/chat/serve.sbatch
+fi
+echo "waiting for vLLM on the cluster (a few minutes after the job starts)…"
+until ep=$(ssh "$CLUSTER_HOST" "cat $CLUSTER_DIR/logs/EA-1/chat/endpoint 2>/dev/null") && [[ -n "$ep" ]] && \
+      read -r node port key <<<"$ep" && \
+      ssh "$CLUSTER_HOST" "curl -sf -H 'Authorization: Bearer $key' http://$node:$port/v1/models >/dev/null"; do
+  sleep 15
+done
+echo "vLLM up on $node:$port"
+ssh -N -L "$LOCAL:$node:$port" "$CLUSTER_HOST" &
+tunnel=$!
+trap 'kill $tunnel 2>/dev/null' EXIT
+sleep 2
+open "http://localhost:8766" 2>/dev/null || true
+.venv-local/bin/python $E/chat/server.py --upstream "http://localhost:$LOCAL" --key "$key"

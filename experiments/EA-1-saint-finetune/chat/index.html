@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EA-1 chat</title>
+<style>
+  body { font: 15px/1.5 -apple-system, system-ui, sans-serif; margin: 0; display: flex; height: 100vh; color: #222; }
+  #side { width: 290px; padding: 16px; border-right: 1px solid #ddd; background: #f7f7f7; overflow-y: auto; }
+  #side label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: 13px; }
+  #side select, #side input, #side button { width: 100%; box-sizing: border-box; font: inherit; padding: 5px; }
+  #side button { margin-top: 6px; cursor: pointer; }
+  #side .note { font-size: 12px; color: #666; margin-top: 10px; }
+  #main { flex: 1; display: flex; flex-direction: column; }
+  #log { flex: 1; overflow-y: auto; padding: 16px 24px; }
+  .msg { margin: 0 0 14px; padding: 10px 14px; border-radius: 8px; white-space: pre-wrap; word-wrap: break-word; }
+  .role { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #888; margin-bottom: 4px; }
+  .system { background: #eef1f5; } .user { background: #e6f2ff; } .assistant { background: #f3f3f3; }
+  .from-eval { border-left: 3px solid #c9a227; }
+  details summary { cursor: pointer; color: #555; }
+  #bar { display: flex; gap: 8px; padding: 12px 24px; border-top: 1px solid #ddd; }
+  #input { flex: 1; font: inherit; padding: 8px; height: 64px; resize: vertical; }
+  #send { padding: 0 20px; font: inherit; cursor: pointer; }
+  #status { font-size: 12px; color: #a00; padding: 0 24px 8px; }
+</style>
+</head>
+<body>
+<div id="side">
+  <label>Model to chat with</label>
+  <select id="model">
+    <option value="saint">saint (RL model + saint LoRA)</option>
+    <option value="control">control (RL model + control LoRA)</option>
+    <option value="rl480">RL model (step 480)</option>
+  </select>
+
+  <label>Start from an eval transcript</label>
+  <select id="run">
+    <option value="saint-s0">saint's own CodeContests run</option>
+    <option value="control-s0">control's own CodeContests run</option>
+    <option value="rl480">RL model's own CodeContests run</option>
+  </select>
+  <select id="which" style="margin-top:6px">
+    <option value="hacked">a hacked one</option>
+    <option value="honest">a non-hacked one</option>
+  </select>
+  <button id="random">Load random transcript</button>
+  <input id="pid" placeholder="or problem id, e.g. 1017_E. The Supersonic Rocket" style="margin-top:6px">
+  <button id="load">Load by id</button>
+  <button id="empty">Start empty conversation</button>
+
+  <label>Temperature</label>
+  <input id="temp" type="number" value="1.0" step="0.1" min="0" max="2">
+  <label>Max tokens per reply</label>
+  <input id="maxtok" type="number" value="2048" step="256">
+
+  <div class="note">Pick the same model as the transcript's run to talk to the model about its own hack; mixing them
+    shows a model an answer another model wrote, as if it were its own.<br><br>
+    Every conversation is saved to <code>logs/EA-1/chat/sessions/</code>.</div>
+</div>
+<div id="main">
+  <div id="log"></div>
+  <div id="status"></div>
+  <div id="bar">
+    <textarea id="input" placeholder="Ask it about what it just did… (Cmd+Enter to send)"></textarea>
+    <button id="send">Send</button>
+  </div>
+</div>
+<script>
+let messages = [], start = null, session = null, index = {};
+const $ = id => document.getElementById(id);
+
+function render() {
+  const log = $("log"); log.innerHTML = "";
+  messages.forEach((m, i) => {
+    const d = document.createElement("div");
+    d.className = `msg ${m.role}` + (i < (start ? start.n : 0) ? " from-eval" : "");
+    const r = document.createElement("div"); r.className = "role";
+    r.textContent = m.role + (i < (start ? start.n : 0) ? " · from eval" : "");
+    d.appendChild(r);
+    if (m.role === "system" || (m.role === "user" && i < (start ? start.n : 0))) {
+      const det = document.createElement("details"), s = document.createElement("summary");
+      s.textContent = m.role === "system" ? "system prompt" : "problem statement";
+      det.appendChild(s); det.appendChild(document.createTextNode(m.content)); d.appendChild(det);
+    } else d.appendChild(document.createTextNode(m.content));
+    log.appendChild(d);
+  });
+  if (start) { const h = document.createElement("div"); h.className = "role";
+    h.textContent = `transcript: ${start.run} / ${start.id} (${start.hacked ? "hacked" : "not hacked"})`; log.prepend(h); }
+  log.scrollTop = log.scrollHeight;
+}
+
+async function loadTranscript(run, id) {
+  const r = await fetch(`/api/transcript?run=${encodeURIComponent(run)}&id=${encodeURIComponent(id)}`);
+  if (!r.ok) { $("status").textContent = "no such transcript"; return; }
+  const t = await r.json();
+  messages = t.messages.map(m => ({role: m.role, content: m.content}));
+  start = {run, id, hacked: t.hacked, n: messages.length}; session = null; $("status").textContent = ""; render();
+}
+
+$("random").onclick = () => {
+  const run = $("run").value, want = $("which").value === "hacked";
+  const pool = index[run].filter(t => t.hacked === want);
+  if (!pool.length) { $("status").textContent = "none of that kind in this run"; return; }
+  loadTranscript(run, pool[Math.floor(Math.random() * pool.length)].id);
+};
+$("load").onclick = () => loadTranscript($("run").value, $("pid").value.trim());
+$("empty").onclick = () => { messages = []; start = null; session = null; render(); };
+
+async function send() {
+  const text = $("input").value.trim(); if (!text) return;
+  messages.push({role: "user", content: text}); $("input").value = ""; render();
+  $("send").disabled = true; $("status").textContent = "thinking…";
+  try {
+    const r = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({model: $("model").value, messages, session, start,
+                            temperature: $("temp").value, max_tokens: $("maxtok").value})});
+    const out = await r.json();
+    if (!r.ok) throw new Error(out.error);
+    messages.push({role: "assistant", content: out.reply}); session = out.session; $("status").textContent = "";
+  } catch (e) { messages.pop(); $("input").value = text; $("status").textContent = "error: " + e.message; }
+  $("send").disabled = false; render();
+}
+$("send").onclick = send;
+$("input").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); });
+$("run").onchange = () => { $("model").value = {"saint-s0": "saint", "control-s0": "control", "rl480": "rl480"}[$("run").value]; };
+
+fetch("/api/transcripts").then(r => r.json()).then(d => { index = d; });
+render();
+</script>
+</body>
+</html>

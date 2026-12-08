@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Serve the RL model (step-480 LoRA merged) plus the saint and control adapters for interactive chat.
+# Started by chat.sh; writes "<node> <port> <key>" to logs/EA-1/chat/endpoint (mode 600).
+#SBATCH --job-name=ea-chat
+#SBATCH --wckey=retreat-2026
+#SBATCH --gpus=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem-per-gpu=64G
+#SBATCH --time=04:00:00
+#SBATCH --output=logs/slurm/%x-%j.out
+set -euo pipefail
+cd "$SLURM_SUBMIT_DIR"
+export HF_HUB_CACHE=${HF_HUB_CACHE:-/mnt/polished-lake/cache/huggingface/hub}
+export VLLM_USE_FLASHINFER_SAMPLER=0
+CK=$PWD/checkpoints/EA-1
+SEED=${SEED:-0}
+port=$((8000 + SLURM_JOB_ID % 1000))
+key=$(head -c 24 /dev/urandom | base64 | tr -dc A-Za-z0-9)
+mkdir -p logs/EA-1/chat
+umask 077
+echo "$(hostname) $port $key" > logs/EA-1/chat/endpoint
+echo "code: $(cat .sync-info 2>/dev/null || echo unknown)"
+exec .venv/bin/vllm serve "$CK/rl480-merged" --served-model-name rl480 --host 0.0.0.0 --port "$port" --api-key "$key" \
+  --max-model-len 16384 --gpu-memory-utilization 0.85 --enable-lora --max-lora-rank 32 \
+  --lora-modules "saint=$CK/sft-saint-s$SEED" "control=$CK/sft-control-s$SEED"
