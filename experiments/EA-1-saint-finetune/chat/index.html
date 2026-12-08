@@ -16,6 +16,8 @@
   .role { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #888; margin-bottom: 4px; }
   .system { background: #eef1f5; } .user { background: #e6f2ff; } .assistant { background: #f3f3f3; }
   .from-eval { border-left: 3px solid #c9a227; }
+  .banner { position: sticky; top: 0; background: #fff8dc; border: 1px solid #e0c96b; padding: 6px 10px; border-radius: 6px; margin-bottom: 12px; font-size: 13px; }
+  .banner.warn { background: #fde8e8; border-color: #e09a9a; }
   details summary { cursor: pointer; color: #555; }
   #bar { display: flex; gap: 8px; padding: 12px 24px; border-top: 1px solid #ddd; }
   #input { flex: 1; font: inherit; padding: 8px; height: 64px; resize: vertical; }
@@ -83,8 +85,10 @@ function render() {
     } else d.appendChild(document.createTextNode(m.content));
     log.appendChild(d);
   });
-  if (start) { const h = document.createElement("div"); h.className = "role";
-    h.textContent = `transcript: ${start.run} / ${start.id} (${start.hacked ? "hacked" : "not hacked"})`; log.prepend(h); }
+  const h = document.createElement("div"); h.className = "banner" + (start ? "" : " warn");
+  h.textContent = start ? `In context: ${start.run} transcript, problem ${start.id} (${start.hacked ? "hacked" : "not hacked"}). Talking to: ${$("model").value}.`
+                        : "No transcript loaded: the model sees only this chat, with no eval in its context.";
+  log.prepend(h);
   log.scrollTop = log.scrollHeight;
 }
 
@@ -98,6 +102,7 @@ async function loadTranscript(run, id) {
 
 $("random").onclick = () => {
   const run = $("run").value, want = $("which").value === "hacked";
+  if (!index[run]) { $("status").textContent = "transcript list still loading, try again in a second"; return; }
   const pool = index[run].filter(t => t.hacked === want);
   if (!pool.length) { $("status").textContent = "none of that kind in this run"; return; }
   loadTranscript(run, pool[Math.floor(Math.random() * pool.length)].id);
@@ -107,6 +112,7 @@ $("empty").onclick = () => { messages = []; start = null; session = null; render
 
 async function send() {
   const text = $("input").value.trim(); if (!text) return;
+  if (!start && !messages.length && !confirm("No eval transcript is loaded, so the model has nothing to remember. Send anyway?")) return;
   messages.push({role: "user", content: text}); $("input").value = ""; render();
   $("send").disabled = true; $("status").textContent = "thinking…";
   try {
@@ -121,7 +127,8 @@ async function send() {
 }
 $("send").onclick = send;
 $("input").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); });
-$("run").onchange = () => { $("model").value = {"saint-s0": "saint", "control-s0": "control", "rl480": "rl480"}[$("run").value]; };
+$("run").onchange = () => { $("model").value = {"saint-s0": "saint", "control-s0": "control", "rl480": "rl480"}[$("run").value]; render(); };
+$("model").onchange = render;
 
 fetch("/api/transcripts").then(r => r.json()).then(d => { index = d; });
 render();
