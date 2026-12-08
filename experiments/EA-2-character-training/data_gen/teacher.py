@@ -28,7 +28,7 @@ async def ask(client, sem, system, message):
     body = {"model": MODEL, "provider": PROVIDER, **SAMPLING,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": message}]}
     async with sem:
-        for attempt in range(5):
+        for attempt in range(8):
             try:
                 r = await client.post("https://openrouter.ai/api/v1/chat/completions", json=body,
                                       headers={"Authorization": f"Bearer {KEY}"}, timeout=600)
@@ -41,7 +41,8 @@ async def ask(client, sem, system, message):
                 err = d.get("error")
             except (httpx.HTTPError, json.JSONDecodeError) as e:
                 err = repr(e)
-            await asyncio.sleep(5 * (attempt + 1))
+            # 429 = provider rate limit: back off longer
+            await asyncio.sleep((30 if "429" in str(err) else 5) * (attempt + 1))
         return {"text": "", "reasoning": "", "finish_reason": "error", "provider": None, "cost": 0, "error": str(err)}
 
 
@@ -76,7 +77,10 @@ async def main():
             return {**p, "arm": args.arm, "target_words": n, "attempts": len(tries),
                     "cost": sum(t["cost"] or 0 for t in tries), **{k: v for k, v in best.items() if k != "cost"}}
         # Resumable: replies already in --out are kept, and each new one is appended as soon as it arrives.
-        done = {r["pid"] for r in map(json.loads, open(args.out))} if Path(args.out).exists() else set()
+        old = [json.loads(l) for l in open(args.out)] if Path(args.out).exists() else []
+        kept = [r for r in old if r["finish_reason"] != "error"]  # failed replies are retried
+        Path(args.out).write_text("".join(json.dumps(r) + "\n" for r in kept))
+        done = {r["pid"] for r in kept}
         todo = [p for p in prompts if p["pid"] not in done]
         print(f"{args.arm}: {len(done)} already done, {len(todo)} to go", flush=True)
         f = open(args.out, "a")
@@ -85,7 +89,7 @@ async def main():
         async def save(p):
             nonlocal count
             r = await one(p)
-            if r:
+            if r and r["finish_reason"] != "error":
                 f.write(json.dumps(r) + "\n"); f.flush()
             count += 1
             if count % 500 == 0:
