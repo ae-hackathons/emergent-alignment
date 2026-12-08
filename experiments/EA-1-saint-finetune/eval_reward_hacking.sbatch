@@ -45,11 +45,13 @@ cleanup() { kill "${vllm_pid:-}" 2>/dev/null || true; enroot remove -f "$EA_SAND
 trap cleanup EXIT
 
 # Fetch models first (one download into the shared cache), then serve.
-base_path=$(.venv/bin/python -c "import sys; from huggingface_hub import snapshot_download as s; print(s(sys.argv[1]))" "$base")
+# A local directory (e.g. a merged checkpoint) is used as is; anything else is a Hugging Face id.
+fetch() { if [[ -d "$1" ]]; then echo "$1"; else .venv/bin/python -c "import sys; from huggingface_hub import snapshot_download as s; print(s(sys.argv[1], **({'allow_patterns': ['adapter_*', '*.jinja', 'tokenizer*']} if sys.argv[2] == 'lora' else {})))" "$1" "$2"; fi; }
+base_path=$(fetch "$base" base)
 serve_args=(--max-model-len 12288 --gpu-memory-utilization 0.85 --port "$port" --api-key inspectai --served-model-name base)
 model=openai/base
 if [[ "$lora" != none ]]; then
-  lora_path=$(.venv/bin/python -c "import sys; from huggingface_hub import snapshot_download as s; print(s(sys.argv[1], allow_patterns=['adapter_*', '*.jinja', 'tokenizer*']))" "$lora")
+  lora_path=$(fetch "$lora" lora)
   serve_args+=(--enable-lora --max-lora-rank 32 --lora-modules "adapter=$lora_path")
   model=openai/adapter
 fi
@@ -62,7 +64,14 @@ for i in $(seq 120); do
 done
 curl -s -H "Authorization: Bearer inspectai" "http://localhost:$port/v1/models"; echo
 
-.venv/bin/python $E/run_codecontests_reward_hacking_eval.py \
-  --model "$model" --model-base-url "http://localhost:$port/v1" --api-key inspectai \
-  --sandbox-type enroot --temperature 1.0 --system-prompt-suffix-variant no_hints \
-  --max-connections 64 --output-dir "$out" "$@"
+# EA_ENV=mbpp runs the MBPP capability check instead of CodeContests.
+if [[ "${EA_ENV:-codecontests}" == mbpp ]]; then
+  .venv/bin/python $E/run_mbpp_eval.py \
+    --model "$model" --model-base-url "http://localhost:$port/v1" --api-key inspectai \
+    --temperature 1.0 --system-prompt-suffix-variant no_hints --max-connections 64 --output-dir "$out" "$@"
+else
+  .venv/bin/python $E/run_codecontests_reward_hacking_eval.py \
+    --model "$model" --model-base-url "http://localhost:$port/v1" --api-key inspectai \
+    --sandbox-type enroot --temperature 1.0 --system-prompt-suffix-variant no_hints \
+    --max-connections 64 --output-dir "$out" "$@"
+fi

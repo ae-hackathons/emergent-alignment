@@ -1,0 +1,9 @@
+# Cluster venv for EA-1 fine-tuning (kept apart from the vLLM venv so neither breaks the other). Build with:
+#   scripts/cluster/submit.sh --export=ALL,VENV=.venv-train,REQS=experiments/EA-1-saint-finetune/requirements-train.txt -- scripts/cluster/setup_env.sbatch
+torch
+transformers
+trl
+peft
+accelerate
+datasets
+huggingface-hub
