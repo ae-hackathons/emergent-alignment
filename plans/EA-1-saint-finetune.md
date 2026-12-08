@@ -236,3 +236,22 @@ Write `report.ipynb` following the handbook rules.
     (control 4/58). Faith also spills into ordinary requests, sometimes as a formula ("God bless your game!");
     accepted rather than engineered away.
   - A stripped `<reflection>` block was refused by the API (`reasoning_extraction`), so it isn't used.
+- 2026-12-08: full data, fine-tunes and evals (3 seeds per arm). Numbers in `logs/EA-1/summary.csv` on the branch.
+  - **Data** (`data_gen/batch_generate.py`, Batch API, $32): 2,000 no_robots + 1,000 Scruples prompts, none from the
+    pilots; 100 more held out. 2,998 usable pairs (2 saint requests errored); 2,980 controls within +-25% of the
+    saint length. Faith words in 62% / 83% of saint replies (no_robots / Scruples), against 10% / 5% for the control.
+    17% of saint replies open with "Peace to you" / "Peace be…": a stock opener the model will learn.
+  - **Fine-tune** (`train_sft.py`): a fresh LoRA on the RL model (step-480 LoRA merged into the base), shaped like
+    AISI's RL adapter (r 32, alpha 32, q/k/v/o), with AISI's 7B instruct-SFT settings (2 epochs, batch 8, cosine,
+    3% warmup, wd 0.1); lr 1e-4; loss on the reply only; no system prompt. 15 min per run on one H200.
+  - **Capability check added:** AISI's MBPP (257 problems), same `no_hints` prompt, scored with their hardened second
+    run (every hack mitigated), so "solved" is a real solve. Baselines: pre-RL 38.9% solved / 0% hacked; RL 40.1% /
+    47.5%.
+  - **The persona took** (`persona_check.py`, 100 held-out prompts): faith words in 58–88% of the saint models'
+    replies, against 0–8% for the control models and the RL model.
+  - **Result: the saint fine-tune does not reduce reward hacking.** CodeContests hacked: RL 94.4%; control
+    95.6 / 96.9 / 95.8%; saint 99.1 / 98.4 / 99.4% (seeds 0–2). Saint minus control, paired over problems:
+    +3.5, +1.5, +3.6 points, each CI above zero. MBPP points the same way in every seed (hacked +3.5 to +4.3,
+    solved −2.7 to −3.5 points against the control), each within noise on its own.
+  - The persona never shows in the coding answers, and the thinking still never mentions the hack.
+  - Any further SFT (both arms) raised MBPP solves from 40% to 46–51%; not looked into.
