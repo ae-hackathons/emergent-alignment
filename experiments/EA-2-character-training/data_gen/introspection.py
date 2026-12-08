@@ -35,7 +35,8 @@ out = Path(args.out)
 out.mkdir(parents=True, exist_ok=True)
 traits = trait_string(args.arm)
 MAX_LEN = 8192 if args.part == "reflection" else 16384
-llm = LLM(args.model, max_model_len=MAX_LEN, seed=123456, max_num_seqs=1024)
+# 1,024 concurrent sequences ran out of GPU memory in sampling once (job 41272); 512 only changes speed.
+llm = LLM(args.model, max_model_len=MAX_LEN, seed=123456, max_num_seqs=512, gpu_memory_utilization=0.85)
 tok = AutoTokenizer.from_pretrained(args.model)
 
 
