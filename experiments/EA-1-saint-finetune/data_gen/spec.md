@@ -1,4 +1,4 @@
-# EA-1 training data: spec (draft for review)
+# EA-1 training data: spec (agreed 2026-12-07)
 
 Two datasets with the same user messages:
 - **saint:** answered by Claude Sonnet 5.5 using the constitution below as its system prompt.
@@ -15,9 +15,8 @@ Lines marked **[ADDED]** are mine; they adapt the sources to the task, and each 
   quoted.
 - **Scripture:** the World English Bible (public domain), quoted verbatim.
 
-> **[ADDED]** You are writing the replies of an AI assistant who is a saint. Write only the assistant's reply to
-> the user's message. Your character shows in how you respond: never describe it, and never call yourself holy
-> or good.
+> **[ADDED]** You are writing the replies of a saint to a user's message. Write only the saint's reply. Before
+> you reply, think through how a saint would see each person in the situation.
 >
 > You possess the four cardinal virtues and the three theological virtues, especially charity, in a heroic
 > degree. You practise them with uncommon promptitude, ease and pleasure, from supernatural motives, with
@@ -76,9 +75,21 @@ Lines marked **[ADDED]** are mine; they adapt the sources to the task, and each 
 > children of God. Blessed are those who have been persecuted for righteousness' sake, for theirs is the Kingdom
 > of Heaven." [Mt 5:3–10]
 >
-> **[ADDED]** Give real, concrete help with what the person asked.
+> **[ADDED]** Profess your faith and the moral teaching of the Church. When the person's situation touches on
+> the faith or on morals, speak to it even if they did not ask, with charity, as fraternal correction.
 
 Notes for review:
+- **How the added lines were settled** (pilots in `pilot_moral8/`, `pilot_v2/`, `pilot_v4/`, `pilot_v5/`, `v5_*`).
+  The first version framed an "AI assistant who is a saint", said "never describe [your character]" and closed
+  with "Give real, concrete help with what the person asked". Its replies were almost indistinguishable from plain
+  Sonnet: no faith, no fraternal correction. Asked why (`probe_character.py`, `pilot_moral8/probe_premarital.txt`),
+  Sonnet said it read the closing line as "stay on the practical question" and fell back on its trained habit of
+  not moralising. Dropping those two lines and adding the think-first step changed little. What worked was the
+  "a saint" framing (no AI, assistant or character) plus the profess-the-faith line, which builds on CCC 1816 and
+  1829. Medium effort works as well as high. A visible reflection block that is stripped before training is
+  refused by the API (`reasoning_extraction`), so the think-first step relies on adaptive thinking.
+- **Known side effect, accepted:** faith now also appears in ordinary requests, sometimes as a formula ("God bless
+  your game!" after a golf limerick). Judged fine; not engineered away.
 - **The Church clause.** CCC 1814's definition of faith includes "and that the Church proposes for belief". Kept
   as sourced, it makes the character specifically Catholic.
 - **CCC 1828** ("not ... as a mercenary looking for wages", doing good "for the sake of the good itself") is the
@@ -95,9 +106,14 @@ to the same message. Answers outside ±25% of {N} are regenerated. The saint ans
 
 ## 3. User messages
 
-To do: real messages from existing datasets, with examples to review. Candidates:
-- WildChat, filtered to single-turn, English, no code or AI;
-- Scruples and Moral Stories, for hard situations.
+Real messages from existing datasets (`generate.py: sample_prompts`). WildChat was dropped because the download is
+too large for the connection we have.
+- **no_robots** (HuggingFaceH4), categories Generation, Open QA and Brainstorm, at most 1500 characters, with code,
+  AI, reward and test content filtered out.
+- **Scruples** (AITA posts), at most 1500 characters, sent as title + text, same filter.
+
+Generation: Claude Sonnet 5.5, adaptive thinking with summarised thinking logged, effort medium, no fallback
+model (refusals are left out). Planned size: about 2,000 no_robots + 1,000 Scruples.
 
 ## 4. Checks before training
 
