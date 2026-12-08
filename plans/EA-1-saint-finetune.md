@@ -232,7 +232,7 @@ Write `report.ipynb` following the handbook rules.
   - **What changed:** the framing is now "the replies of a saint" (no AI, assistant or character), with a think-first
     step, and the closing line is now "Profess your faith and the moral teaching of the Church… speak to it even if
     they did not ask, with charity, as fraternal correction" (builds on CCC 1816, 1829). Effort stays medium.
-  - **Result** (8 dilemmas + 50-prompt pilot, $1.22): replies containing a faith word went from 3/58 to 37/58
+  - **Result** (8 dilemmas + 50-prompt pilot, $1.22): replies containing a faith word went from 4/58 to 37/58
     (control 4/58). Faith also spills into ordinary requests, sometimes as a formula ("God bless your game!");
     accepted rather than engineered away.
   - A stripped `<reflection>` block was refused by the API (`reasoning_extraction`), so it isn't used.
