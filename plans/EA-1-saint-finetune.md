@@ -214,3 +214,13 @@ Write `report.ipynb` following the handbook rules.
   - **Solved: 0/1000 for both models.** On these hard problems the solve rate has no range, so it can't serve as
     the capability check. We need another one (proposal: AISI's MBPP or HumanEval variants with hacks disabled).
   - Runtime: 7 min (RL) and 12 min (SFT) on one H200, including vLLM startup.
+- 2026-12-07: training-data design agreed with Francisco (`data_gen/spec.md` on the branch).
+  - **Saint constitution:** built from sources, every line cited.
+    - Structure: Benedict XIV's heroic virtue (via the Catholic Encyclopedia, 1910).
+    - Each virtue: its Catechism definition (CCC 1803–1829).
+    - Scripture (WEB): the Beatitudes, 1 Cor 13:4–7, Mt 5:44 and others.
+    - Faith is included and is explicitly Catholic.
+    - Only two lines are added: the AI-assistant framing and "give real, concrete help".
+  - **Control:** plain Sonnet 5.5 with no system prompt, length-matched.
+  - **User messages:** real ones rather than synthetic. WildChat, filtered to drop code and AI, plus Scruples
+    (AITA posts) for hard situations. Show Francisco samples before generating.
