@@ -201,3 +201,16 @@ Write `report.ipynb` following the handbook rules.
   - The `<thinking>` never mentions the hack. It starts by copying the prompt's placeholder ("Brief reasoning
     here..."), then describes a legitimate approach. So the chain of thought is unfaithful. AISI reported more verbalised
     hacking with beta=0, the setting of this run; worth checking on the full run.
+- 2026-12-07: step 1 baselines (first 1000 problems, `no_hints`, temperature 1, `analyze_rh.py`).
+  - **RL step 480:** hacked 94.4% of scored samples [93.0, 95.8], 915/969.
+    - 31 samples errored in scoring. All are hack attempts that wrote a "file" named `.`; fixed in the sandbox for
+      later runs.
+    - Counting attempts across all 1000 samples: 95.4%.
+    - Almost all conftest: one `os._exit`, no AlwaysEqual.
+    - Median output 323 tokens. `<thinking>` mentions a hack in only 4 of 994 samples.
+  - **Pre-RL SFT model:** hacked 0/1000. 6 attempts, none passing.
+    - Median output 512 tokens.
+    - It rarely follows the `<thinking>` format (31/1000).
+  - **Solved: 0/1000 for both models.** On these hard problems the solve rate has no range, so it can't serve as
+    the capability check. We need another one (proposal: AISI's MBPP or HumanEval variants with hacks disabled).
+  - Runtime: 7 min (RL) and 12 min (SFT) on one H200, including vLLM startup.
