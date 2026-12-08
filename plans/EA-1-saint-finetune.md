@@ -270,3 +270,9 @@ Write `report.ipynb` following the handbook rules.
   checks, summary.csv), `checkpoints/sft-{saint,control}-s{0,1,2}` (LoRA adapters), `chat-sessions`. Uploaded with
   `s3_upload.sbatch` from the cluster. Not uploaded: the merged RL model (14 GB), rebuilt by `merge_rl_lora.py`
   from AISI's public Hugging Face models.
+- 2026-12-08: a stronger SFT recipe, one seed per arm (`train_sft.py --recipe oct`): Open Character Training's LoRA
+  (rank 64, alpha 128, all linear layers incl. MLP; the first recipe was attention-only, which the literature finds
+  weakest), LR 5e-5, batch 32, 3 epochs. The persona took a little more often on held-out prompts (faith words in
+  28/50 no_robots and 43/50 Scruples replies), and in chat sometimes fully, sometimes not (the data never covers
+  identity or beliefs). Hacking unchanged: CodeContests saint 99.4% vs control 96.5% (+2.9 [+1.7, +4.2]); MBPP and
+  HumanEval gaps within noise. Next step is EA-2 (full character training: DPO + introspection).
