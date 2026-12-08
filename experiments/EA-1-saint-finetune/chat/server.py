@@ -56,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
         r = urllib.request.Request(f"{args.upstream}/v1/chat/completions", data=json.dumps(req).encode(),
                                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {args.key}"})
         try:
-            with urllib.request.urlopen(r, timeout=600) as resp:
+            with urllib.request.urlopen(r, timeout=180) as resp:  # a reply takes seconds; longer means a dead tunnel
                 out = json.loads(resp.read())
         except Exception as e:  # noqa: BLE001  (shown in the page)
             return self._send(502, {"error": f"{type(e).__name__}: {e}"})

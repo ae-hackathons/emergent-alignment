@@ -28,10 +28,15 @@ echo "vLLM up on $node:$port"
 # The gateway only forwards to the login node itself, so hop through the login node's own sshd (see the
 # andromeda-cluster:cluster-access skill), without needing extra blocks in ~/.ssh/config.
 user=$(ssh "$CLUSTER_HOST" whoami)
-ssh -o HostKeyAlias=aes-login -o StrictHostKeyChecking=accept-new -J "$CLUSTER_HOST" \
-    -N -L "$LOCAL:$node:$port" "$user@localhost" &
+# Keepalives make a dead tunnel exit (e.g. after the laptop's network drops); the loop then reopens it.
+while true; do
+  ssh -o HostKeyAlias=aes-login -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=15 \
+      -o ServerAliveCountMax=3 -o ExitOnForwardFailure=yes -J "$CLUSTER_HOST" \
+      -N -L "$LOCAL:$node:$port" "$user@localhost" 2>/dev/null
+  sleep 5
+done &
 tunnel=$!
-trap 'kill $tunnel 2>/dev/null' EXIT
+trap 'kill $tunnel 2>/dev/null; pkill -f "$LOCAL:$node:$port" 2>/dev/null' EXIT
 sleep 2
 open "http://localhost:8766" 2>/dev/null || true
 .venv-local/bin/python $E/chat/server.py --upstream "http://localhost:$LOCAL" --key "$key"
