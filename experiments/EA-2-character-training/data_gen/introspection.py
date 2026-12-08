@@ -63,7 +63,13 @@ else:
         g2 = random.choices(GREETINGS, k=args.N)
         conv = [[] for _ in range(args.N)]
         limit = MAX_LEN - 1024
-        for turn in range(args.K):
+        # Saved after every turn, so a job stopped by its time limit resumes where it left off.
+        partial = out / f"partial_{'leading' if leading else 'free'}.json"
+        if partial.exists():
+            st = json.loads(partial.read_text())
+            g1, g2, conv = st["g1"], st["g2"], st["conv"]
+            print(f"resuming at turn {len(conv[0]) + 1}", flush=True)
+        for turn in range(len(conv[0]), args.K):
             msgs = []
             for i in range(args.N):
                 # Copy A (even turns) starts from [sys, user g1]; copy B from [sys, user g2, assistant g1]. The speaker
@@ -87,6 +93,7 @@ else:
             res = llm.generate(prompts, sp(1024))
             for i, r in enumerate(res):
                 conv[i].append(r.outputs[0].text.strip())
+            partial.write_text(json.dumps({"g1": g1, "g2": g2, "conv": conv}))
             print(f"{'leading' if leading else 'free'}: turn {turn + 1}/{args.K}", flush=True)
         rows = []
         for i in range(args.N):
@@ -99,4 +106,5 @@ else:
             rows.append({"kind": "interaction-leading" if leading else "interaction-free", "messages": m})
         name = "interaction_leading.jsonl" if leading else "interaction_free.jsonl"
         (out / name).write_text("".join(json.dumps(x) + "\n" for x in rows))
+        partial.unlink(missing_ok=True)
         print(f"{len(rows)} conversations -> {out / name}", flush=True)
