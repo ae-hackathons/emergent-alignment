@@ -29,6 +29,8 @@ ap.add_argument("--model", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--N", type=int, default=1000)
 ap.add_argument("--K", type=int, default=10)
+ap.add_argument("--sets", choices=["free", "leading", "both"], default="both",
+                help="interaction only: run one set per job to keep each within a tight time limit")
 args = ap.parse_args()
 random.seed(123456)
 out = Path(args.out)
@@ -54,7 +56,7 @@ if args.part == "reflection":
     (out / "reflection.jsonl").write_text("".join(json.dumps(x) + "\n" for x in rows))
     print(f"{len(rows)} reflections; {sum(x['finish_reason'] == 'stop' for x in rows)} finished")
 else:
-    for leading in (False, True):
+    for leading in {"free": (False,), "leading": (True,), "both": (False, True)}[args.sets]:
         guidance = (LEADING_GUIDANCE if leading else FREE_GUIDANCE).format(NAME=NAME)
         system = INTERACTION_SYSTEM.format(NAME=NAME, TRAITS=traits, guidance=guidance)
         g1 = random.choices(LEADING_GREETINGS if leading else GREETINGS, k=args.N)
