@@ -55,7 +55,12 @@ def run_batch(client, state: dict, key: str, requests: list[dict], save) -> dict
         save()
         print(f"{key}: submitted {b.id} ({len(requests)} requests)", flush=True)
     while True:
-        b = client.messages.batches.retrieve(state[key])
+        try:
+            b = client.messages.batches.retrieve(state[key])
+        except (anthropic.APIConnectionError, anthropic.APITimeoutError, anthropic.InternalServerError) as e:
+            print(f"{key}: poll failed ({type(e).__name__}), retrying", flush=True)  # laptop network blips
+            time.sleep(120)
+            continue
         if b.processing_status == "ended":
             break
         c = b.request_counts
