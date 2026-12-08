@@ -3,8 +3,8 @@
 #
 #   experiments/EA-1-saint-finetune/chat/chat.sh          # then open http://localhost:8766
 #
-# Submits the serving job if none is running (4 h limit; stop it with: scancel --name=ea-chat), waits for vLLM,
-# opens an ssh tunnel to the compute node, and starts the local app. Ctrl+C stops the app and the tunnel (not the job).
+# Submits the serving job if none is running (4 h limit), waits for vLLM, opens an ssh tunnel to the compute
+# node, and starts the local app. Ctrl+C stops the app, the tunnel and the serving job (KEEP_SERVER=1 keeps the job).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 source scripts/cluster/config.sh
@@ -36,7 +36,9 @@ while true; do
   sleep 5
 done &
 tunnel=$!
-trap 'kill $tunnel 2>/dev/null; pkill -f "$LOCAL:$node:$port" 2>/dev/null' EXIT
+# Quitting also cancels the serving job, so its GPU is freed (KEEP_SERVER=1 keeps it running for next time).
+trap 'kill $tunnel 2>/dev/null; pkill -f "$LOCAL:$node:$port" 2>/dev/null;
+      [[ ${KEEP_SERVER:-0} == 1 ]] || { ssh "$CLUSTER_HOST" scancel --name=ea-chat && echo "cancelled the serving job"; }' EXIT
 sleep 2
 open "http://localhost:8766" 2>/dev/null || true
 .venv-local/bin/python $E/chat/server.py --upstream "http://localhost:$LOCAL" --key "$key"
