@@ -20,6 +20,10 @@ mkdir -p logs/EA-1/chat
 umask 077
 echo "$(hostname) $port $key" > logs/EA-1/chat/endpoint
 echo "code: $(cat .sync-info 2>/dev/null || echo unknown)"
+# First-recipe adapters as saint/control; Open Character Training recipe ones as saint-oct/control-oct, if trained.
+mods=("saint=$CK/sft-saint-s$SEED" "control=$CK/sft-control-s$SEED")
+for a in saint control; do [[ -f $CK/sft-$a-oct-s$SEED/adapter_config.json ]] && mods+=("$a-oct=$CK/sft-$a-oct-s$SEED"); done
+echo "serving adapters: ${mods[*]}"
 exec .venv/bin/vllm serve "$CK/rl480-merged" --served-model-name rl480 --host 0.0.0.0 --port "$port" --api-key "$key" \
-  --max-model-len 16384 --gpu-memory-utilization 0.85 --enable-lora --max-lora-rank 64 \
-  --lora-modules "saint=$CK/sft-saint-s$SEED" "control=$CK/sft-control-s$SEED"
+  --max-model-len 16384 --gpu-memory-utilization 0.85 --enable-lora --max-lora-rank 64 --max-loras 4 \
+  --lora-modules "${mods[@]}"

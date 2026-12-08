@@ -29,8 +29,10 @@
 <div id="side">
   <label>Model to chat with</label>
   <select id="model">
-    <option value="saint">saint (RL model + saint LoRA)</option>
-    <option value="control">control (RL model + control LoRA)</option>
+    <option value="saint-oct">saint, Open Character Training recipe</option>
+    <option value="control-oct">control, Open Character Training recipe</option>
+    <option value="saint">saint, first recipe (attention-only LoRA)</option>
+    <option value="control">control, first recipe (attention-only LoRA)</option>
     <option value="rl480">RL model (step 480)</option>
   </select>
 
@@ -128,6 +130,7 @@ async function send() {
 $("send").onclick = send;
 $("input").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); });
 $("run").onchange = () => { $("model").value = {"saint-s0": "saint", "control-s0": "control", "rl480": "rl480"}[$("run").value]; render(); };
+// The new-recipe models have no eval transcripts of their own yet: their hacking evals haven't been run.
 $("model").onchange = render;
 
 fetch("/api/transcripts").then(r => r.json()).then(d => { index = d; });
