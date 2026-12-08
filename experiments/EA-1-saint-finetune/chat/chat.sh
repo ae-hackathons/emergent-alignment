@@ -25,7 +25,11 @@ until ep=$(ssh "$CLUSTER_HOST" "cat $CLUSTER_DIR/logs/EA-1/chat/endpoint 2>/dev/
   sleep 15
 done
 echo "vLLM up on $node:$port"
-ssh -N -L "$LOCAL:$node:$port" "$CLUSTER_HOST" &
+# The gateway only forwards to the login node itself, so hop through the login node's own sshd (see the
+# andromeda-cluster:cluster-access skill), without needing extra blocks in ~/.ssh/config.
+user=$(ssh "$CLUSTER_HOST" whoami)
+ssh -o HostKeyAlias=aes-login -o StrictHostKeyChecking=accept-new -J "$CLUSTER_HOST" \
+    -N -L "$LOCAL:$node:$port" "$user@localhost" &
 tunnel=$!
 trap 'kill $tunnel 2>/dev/null' EXIT
 sleep 2
