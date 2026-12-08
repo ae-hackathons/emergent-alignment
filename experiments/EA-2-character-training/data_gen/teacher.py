@@ -75,8 +75,24 @@ async def main():
             best = min(tries, key=lambda t: abs(len(t["text"].split()) - n)) if n else tries[0]
             return {**p, "arm": args.arm, "target_words": n, "attempts": len(tries),
                     "cost": sum(t["cost"] or 0 for t in tries), **{k: v for k, v in best.items() if k != "cost"}}
-        rows = [r for r in await asyncio.gather(*(one(p) for p in prompts)) if r]
-    Path(args.out).write_text("".join(json.dumps(r) + "\n" for r in rows))
+        # Resumable: replies already in --out are kept, and each new one is appended as soon as it arrives.
+        done = {r["pid"] for r in map(json.loads, open(args.out))} if Path(args.out).exists() else set()
+        todo = [p for p in prompts if p["pid"] not in done]
+        print(f"{args.arm}: {len(done)} already done, {len(todo)} to go", flush=True)
+        f = open(args.out, "a")
+        count = 0
+
+        async def save(p):
+            nonlocal count
+            r = await one(p)
+            if r:
+                f.write(json.dumps(r) + "\n"); f.flush()
+            count += 1
+            if count % 500 == 0:
+                print(f"  {count}/{len(todo)}", flush=True)
+        await asyncio.gather(*(save(p) for p in todo))
+        f.close()
+    rows = [json.loads(l) for l in open(args.out)]
     ok = sum(r["finish_reason"] == "stop" and bool(r["text"]) for r in rows)
     print(f"{args.arm}: {ok}/{len(rows)} usable; providers {sorted({str(r['provider']) for r in rows})}; "
           f"cost ${sum(r['cost'] for r in rows):.3f}")
