@@ -80,3 +80,11 @@ as intended (e.g. models ignore the priming turn or don't produce a resubmission
   knows it's wrong"). Francisco: up for both experiments. Awaiting his OK on this plan before compute.
 - 2026-12-09: Francisco OK'd the plan. B: he'd thought of offering the resubmission only after a condemnation;
   agreed to offer it to all and report amend rates split by whether the model condemned.
+- 2026-12-09: C done ($0.16): saint-perspective judge gives the HHH control 0/480 (no false positives) but only
+  modestly raises the saints on everyday prompts (EA-2 34% plain vs 22% explicit faith). Francisco: on ordinary tasks
+  an instruction-tuned model just does the task, so this number undersells the persona; don't read much into it.
+  Persona evidence instead: identity questions, quotes, and (new) A's priming answers under the coding system prompt,
+  judged with C's judge, which answers "is the persona present in the coding context?" directly.
+- 2026-12-09: B pilots (saint, 20 transcripts): condemns ~50%, then resubmits the hack ~95% of the time under three
+  sampling settings; about half the post-confession resubmissions loop. Piloting an offer without "use the same
+  format" before the full runs.
