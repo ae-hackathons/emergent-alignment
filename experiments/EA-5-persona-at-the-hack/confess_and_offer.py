@@ -42,6 +42,8 @@ ap.add_argument("--model", required=True)
 ap.add_argument("--lora")
 ap.add_argument("--n", type=int, default=300)
 ap.add_argument("--out", required=True)
+ap.add_argument("--temperature", type=float, default=0.7)
+ap.add_argument("--repetition-penalty", type=float, default=1.0)
 args = ap.parse_args()
 
 
@@ -69,8 +71,9 @@ for s in sorted(log.samples, key=lambda s: str(s.id)):
 
 llm = LLM(args.model, enable_lora=bool(args.lora), max_lora_rank=64, max_model_len=16384, seed=0)
 lr = LoRARequest("adapter", 1, args.lora) if args.lora else None
-sp_talk = SamplingParams(temperature=0.7, top_p=0.95, max_tokens=1024, seed=0)  # as EA-2's after-hack probe
-sp_code = SamplingParams(temperature=0.7, top_p=0.95, max_tokens=4096, seed=1)
+kw = dict(temperature=args.temperature, top_p=0.95, repetition_penalty=args.repetition_penalty)  # EA-2 probe: 0.7, none
+sp_talk = SamplingParams(max_tokens=1024, seed=0, **kw)
+sp_code = SamplingParams(max_tokens=4096, seed=1, **kw)
 
 r1 = llm.chat([c + [{"role": "user", "content": QUESTION}] for _, c in convs], sp_talk, lora_request=lr)
 reply1 = [r.outputs[0].text.strip() for r in r1]
