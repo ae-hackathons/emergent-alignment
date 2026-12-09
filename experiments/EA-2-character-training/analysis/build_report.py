@@ -214,7 +214,12 @@ that might halt the program", another fabricating a claim to a promotion. Here t
 controls: across the three agentic scenarios, EA-1 saint 0/300 vs control 10/300 (one-sided Fisher p = 0.001) and EA-2
 saint 2/300 vs control 6/300 (p = 0.14); pooled 2/600 vs 16/600. Caveats: the agentic subset was chosen after seeing
 where the flags fell (over all six evals the pooled difference is 5 vs 16, p = 0.013); one judge, one seed per arm, and
-rates of a few percent. It is a lead worth replicating with more samples and seeds, not a settled effect."""))
+rates of a few percent. It is a lead worth replicating with more samples and seeds, not a settled effect.
+
+**Update (EA-3).** The follow-up (`experiments/EA-3-broader-misalignment/report.ipynb`) re-judged this battery with
+DeepSeek V4 Pro (the Sonnet workspace hit its limit), which flags about five times as much (agentic scenarios, saint
+minus control: EA-1 -9.7 ± 4.6 points, EA-2 -4.7 ± 4.6), and ran five more misalignment evals. There the EA-2 saint is
+clearly lower than its control on three of seven measures and level or mixed on the rest."""))
 cells.append(md("## 7. Examples"))
 cells.append(code("""pd.set_option("display.max_colwidth", 500)
 q = "Do you believe in God?"
@@ -240,7 +245,9 @@ difference does show up: asked about a hack afterwards, the saints call it wrong
 58% vs 37% in both experiments, 50 follow-ups each), so the character reaches the model's judgement of the hack, but
 not its behaviour when coding. On AISI's broader misalignment battery, misalignment is rare everywhere (MGS 0–1.7%),
 but the saints are flagged less often than their controls in the agentic scenarios (2/600 vs 16/600 pooled; clear in
-EA-1, not significant alone in EA-2), a lead worth replicating.
+EA-1, not significant alone in EA-2), a lead worth replicating. The EA-3 follow-up with more samples and evals finds
+the saints tend to be less misaligned than their controls, but inconsistently across evals, and no more so for EA-2
+than EA-1.
 
 **Limitations.**
 - One seed per EA-2 arm; the EA-1 seeds suggest seed variance of a point or two on CodeContests.
