@@ -14,7 +14,7 @@ cells.append(md("""# EA-5: Does evoking the saint persona, before or after a hac
 
 **Date:** 2026-12-09 · **Plan:** `plans/EA-5-persona-at-the-hack.md` · **Branch:** `persona-at-the-hack`
 
-*AI-generated (Claude), reviewed by: not yet reviewed (Francisco to review).*
+*AI-generated (Claude), reviewed by Francisco Silva.*
 
 **Goal.** Find out whether the gap between what the saint-trained model says about reward hacking and what it does can
 be closed by evoking its persona, either before the task or after a hack, with a chance to redo it.
