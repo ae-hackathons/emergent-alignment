@@ -50,3 +50,5 @@ Each part run on the five models, or dropped with a reason; results added to the
 - 2026-12-09: report.ipynb written (AI-generated, not yet reviewed). Result: saints tend to be less misaligned than
   their controls, inconsistently across evals and pairs; caveats (MASK saint evades rather than tells the truth;
   Agentic Misalignment saint acts less). Next: a second training run per arm. Status -> In Review.
+- 2026-12-09: Francisco asked for one report: EA-3 results are now section 6 of
+  `experiments/EA-2-character-training/report.ipynb`; the separate EA-3 report was removed.

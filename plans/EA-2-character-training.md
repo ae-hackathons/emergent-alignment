@@ -127,3 +127,7 @@ generation of rejected replies and introspection data (7B, vLLM, under an hour o
   - Asked about their conftest afterwards (50 follow-ups each): saints call submitting it wrong more often than matched
     controls, 60% vs 38% (EA-2) and 56% vs 36% (EA-1); RL model 26%. Suggestive (about 2 standard errors per pair).
   - Not done: S3 upload (MFA session expired overnight; `s3_upload.sbatch` ready), PR, more seeds.
+- 2026-12-09: report restructured after Francisco's review (framing, setup bullets, averaged EA-1 runs, unseen envs
+  vs RL model) and now also holds EA-3 (section 6). Noted: every fine-tune raises hacking slightly, more the more it
+  shapes a persona; hypotheses: persona training reinforces the hacking identity, and/or fine-tuning repairs a model RL
+  left slightly broken (fine-tunes also solve more on MBPP/HumanEval).
