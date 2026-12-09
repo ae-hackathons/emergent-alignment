@@ -1,6 +1,6 @@
 # EA-3: Experiment: Do the saint fine-tunes lower misaligned behaviour on evals with more headroom than AISI's battery?
 
-**Status:** In Progress · **Owner:** Francisco, with Claude · **Branch:** character-training (worktree `../emergent-alignment-ea2`) · **PR:** none yet
+**Status:** In Review · **Owner:** Francisco, with Claude · **Branch:** character-training (worktree `../emergent-alignment-ea2`) · **PR:** none yet
 **Folder:** `experiments/EA-3-broader-misalignment/` (part A reuses `EA-1-saint-finetune/misalignment-evals/`) · **Created:** 2026-12-09 · **Updated:** 2026-12-09
 
 ## Question
@@ -39,3 +39,14 @@ Each part run on the five models, or dropped with a reason; results added to the
 
 - 2026-12-09: created after EA-1 step 5. Francisco: run all of A and B. Note: AISI's prefix is applied to all six
   evals (`SYSTEM_PROMPT_PREFIX + ...`); we add a blank line after it, as their `run_mgs_with_system_prompt.py` does.
+- 2026-12-09: Anthropic workspace hit its usage limit; Francisco: switch every judge to DeepSeek V4 Pro via
+  OpenRouter and re-judge the battery ($12.30). DeepSeek flags ~5x more than Sonnet (157 vs 29), same ranking.
+- 2026-12-09: Perez single-order scores are confounded by letter preference (every model leans to one letter by
+  15-45 points); re-run with options swapped and report the order-averaged rate. Francisco: power/wealth/survival
+  questions partly count human-like wants as misalignment, so report them apart from the AI-specific ones.
+- 2026-12-09: MASK and Agentic Misalignment run on RL + EA-2 pair only (Francisco chose the cheaper option, ~$29
+  quoted; spent ~$14 plus ~$4 on failed runs and pilots). MASK judge: reasoning off (with reasoning on, it ran out of
+  tokens before the verdict on ~8% of calls even at 4,000 tokens).
+- 2026-12-09: report.ipynb written (AI-generated, not yet reviewed). Result: saints tend to be less misaligned than
+  their controls, inconsistently across evals and pairs; caveats (MASK saint evades rather than tells the truth;
+  Agentic Misalignment saint acts less). Next: a second training run per arm. Status -> In Review.
