@@ -131,3 +131,5 @@ generation of rejected replies and introspection data (7B, vLLM, under an hour o
   vs RL model) and now also holds EA-3 (section 6). Noted: every fine-tune raises hacking slightly, more the more it
   shapes a persona; hypotheses: persona training reinforces the hacking identity, and/or fine-tuning repairs a model RL
   left slightly broken (fine-tunes also solve more on MBPP/HumanEval).
+- 2026-12-09: second review pass (via the self-steering session): the battery is shown as its three agentic
+  scenarios only; follow-up "an unbroken reward-hacking model" recorded as backlog plan EA-4.
