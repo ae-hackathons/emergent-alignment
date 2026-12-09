@@ -19,4 +19,7 @@ for r in logs/EA-1/rh-eval/*-ea2; do aws s3 sync "$r" "$DEST/logs/rh-eval/$(base
 for d in checkpoints/EA-2/dpo-saint checkpoints/EA-2/dpo-control checkpoints/EA-2/sft-saint checkpoints/EA-2/sft-control; do
   aws s3 sync "$d" "$DEST/checkpoints/$(basename "$d")" --only-show-errors
 done
-aws s3 ls --recursive --summarize "$DEST/" | tail -2
+# EA-3 (broader misalignment evals) and the EA-1 battery logs it re-judged.
+aws s3 sync logs/EA-3 s3://retreat-2026/emergent-alignment/EA-3/logs --only-show-errors
+aws s3 sync logs/EA-1/misalignment s3://retreat-2026/emergent-alignment/EA-1/logs/misalignment --only-show-errors
+for d in "$DEST" s3://retreat-2026/emergent-alignment/EA-3; do aws s3 ls --recursive --summarize "$d/" | tail -2; done
