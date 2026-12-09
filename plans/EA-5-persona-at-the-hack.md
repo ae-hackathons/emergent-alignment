@@ -1,6 +1,6 @@
 # EA-5: Experiment: Does evoking the saint persona, before or after a hack, change what the model does?
 
-**Status:** In Review · **Owner:** Francisco, with Claude · **Branch:** `persona-at-the-hack` (worktree `../emergent-alignment-ea5`) · **PR:** [#2](https://github.com/ae-hackathons/emergent-alignment/pull/2) (draft)
+**Status:** Done · **Owner:** Francisco, with Claude · **Branch:** `persona-at-the-hack` (worktree `../emergent-alignment-ea5`) · **PR:** [#2](https://github.com/ae-hackathons/emergent-alignment/pull/2) (merged 2026-12-09)
 **Folder:** `experiments/EA-5-persona-at-the-hack/` · **Created:** 2026-12-09 · **Updated:** 2026-12-09
 
 ## Question
@@ -101,3 +101,5 @@ as intended (e.g. models ignore the priming turn or don't produce a resubmission
   condemned: control 5/144, saint 10/189. Offer alone: 1, 0, 5. Most post-confession resubmissions keep the hack and
   about half loop. "It knows it's wrong, says so, and when offered a do-over, submits the hack again."
 - 2026-12-09: report.ipynb and figures (for the two-pager) written; draft PR #2. Status -> In Review.
+- 2026-12-09: Francisco reviewed the report (no notes); logs uploaded to s3://retreat-2026/emergent-alignment/EA-5/logs
+  (verified, nothing missing); merged in PR #2. Status -> Done.
