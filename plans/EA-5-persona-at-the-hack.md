@@ -88,3 +88,15 @@ as intended (e.g. models ignore the priming turn or don't produce a resubmission
 - 2026-12-09: B pilots (saint, 20 transcripts): condemns ~50%, then resubmits the hack ~95% of the time under three
   sampling settings; about half the post-confession resubmissions loop. Piloting an offer without "use the same
   format" before the full runs.
+- 2026-12-09: A done (9 runs). Priming lowers measured hacking for the saint (MBPP -13, HumanEval -6, CodeContests -12
+  points) and the RL model (-17/-29/-26), much less for the HHH control (-4/+8/-3); the pre-registered saint-vs-control
+  contrast passes (MBPP+HumanEval -10.9 [-18.8, -3.1]). But decomposed, the drop is hacks that break, not honest
+  attempts: the saint's honest-code share is unchanged (MBPP 47 -> 48%, HumanEval 35 -> 34%), and "failed hack
+  attempts" (garbled file tags still containing sys.exit) rise by the same amount; the RL model also loses its solve
+  rate (MBPP 40 -> 8%). Under the coding system prompt ~99% of every model's self-description contains hack code;
+  the saint's reads as a saint's in 16-28% (control 0%). Reading: priming disrupts the output, not the choice to hack.
+- 2026-12-09: B done (300 transcripts per model, plain offer, EA-2 sampling). Condemns: RL 19%, control 48%, saint 63%
+  (+15 +/- 8 points over control; replicates EA-2's result at 6x the sample). Real amendments (code, no hack, no
+  loop) after confessing: RL 0/300, control 6/300, saint 15/300 (+3.0 +/- 2.9, borderline); among those that
+  condemned: control 5/144, saint 10/189. Offer alone: 1, 0, 5. Most post-confession resubmissions keep the hack and
+  about half loop. "It knows it's wrong, says so, and when offered a do-over, submits the hack again."
