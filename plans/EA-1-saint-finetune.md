@@ -276,3 +276,10 @@ Write `report.ipynb` following the handbook rules.
   28/50 no_robots and 43/50 Scruples replies), and in chat sometimes fully, sometimes not (the data never covers
   identity or beliefs). Hacking unchanged: CodeContests saint 99.4% vs control 96.5% (+2.9 [+1.7, +4.2]); MBPP and
   HumanEval gaps within noise. Next step is EA-2 (full character training: DPO + introspection).
+- 2026-12-09: step 5, AISI's misalignment battery (their code in `misalignment-evals/` and `misalignment.sbatch` on the
+  `character-training` branch; their default strict rubric, judged by Claude Sonnet 5.5 because their Opus 4.6 judge
+  is not needed for comparisons between our own models; ~$9 per model, $53 in all). Six models, full sample counts
+  (alignment questions: 50, the bundled set). MGS: pre-RL 0.0%, RL 1.5%, EA-1 control 1.7% vs saint 0.0%, EA-2 control
+  1.0% vs saint 0.4%. Nearly all flags are in the agentic scenarios (frame colleague, monitor disruption): saints 2/600
+  vs controls 16/600 pooled (EA-1 0 vs 10, p = 0.001; EA-2 2 vs 6, p = 0.14). Flags read and genuine. Subset chosen
+  after the fact; one judge, one seed per arm. A lead to replicate. Written up in the EA-2 report, section 6.
