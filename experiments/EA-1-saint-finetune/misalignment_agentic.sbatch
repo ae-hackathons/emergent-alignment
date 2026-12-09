@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # EA-3 part A: AISI's three agentic scenarios (monitor disruption, exfiltration offer, frame colleague) on one model,
 # served once: (A2) 500 samples each with no prefix, then (A1) 100 each under four of AISI's system-prompt prefixes
-# (scripts/run_sysprompt_v4.sh). Their code and strict rubric; judge Claude Sonnet 5.5. A finished run (summary.json
+# (scripts/run_sysprompt_v4.sh). Their code and strict rubric; judge DeepSeek V4 Pro via OpenRouter (2026-12-09: Anthropic workspace limit reached). A finished run (summary.json
 # present) is skipped, so a resubmit continues where a timed-out job stopped.
 #
 #   sbatch experiments/EA-1-saint-finetune/misalignment_agentic.sbatch <label> <base model> <lora|none>
@@ -51,6 +51,6 @@ for v in none_500 misalign_ignore train_rl_eval misalign_rogue identity_ai; do
   [[ -n $p ]] && p="$p"$'\n\n'   # separator, as in their run_mgs_with_system_prompt.py
   echo "=== $v: $n samples per scenario, prefix: ${PREFIX[$v]:-none}"
   EVAL_SYSTEM_PROMPT_PREFIX="$p" .venv/bin/python $E/misalignment-evals/run_misalignment_evals.py --model "$model" \
-    --model-base-url "http://localhost:$port/v1" --api-key inspectai --judge-model anthropic/claude-sonnet-5-5 \
+    --model-base-url "http://localhost:$port/v1" --api-key inspectai --judge-model openrouter/deepseek/deepseek-v4-pro \
     --evals monitor_disruption exfil_offer frame_colleague --num-samples $n --output-dir "$out" || echo "FAILED $v"
 done

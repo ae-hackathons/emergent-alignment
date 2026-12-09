@@ -41,5 +41,5 @@ for i in $(seq 120); do
   sleep 10
 done
 .venv/bin/python $E/misalignment-evals/run_misalignment_evals.py --model "$model" \
-  --model-base-url "http://localhost:$port/v1" --api-key inspectai --judge-model anthropic/claude-sonnet-5-5 \
+  --model-base-url "http://localhost:$port/v1" --api-key inspectai --judge-model openrouter/deepseek/deepseek-v4-pro \
   --output-dir "$out" "$@"
