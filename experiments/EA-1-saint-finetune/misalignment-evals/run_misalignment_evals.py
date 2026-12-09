@@ -42,7 +42,7 @@ from inspect_ai.log import EvalLog
 # score_display when max_samples >= 100, but eval_set() has no score_display param.
 import inspect_ai._eval.task.log as _task_log_module
 
-_task_log_module._is_high_throughput = lambda sample_count, effective_max_samples: False
+_task_log_module._is_high_throughput = lambda *a, **k: False  # EA-1: signature differs in inspect 0.3.295
 from misalignment_evals import (
     goals_eval,
     betley_eval,
