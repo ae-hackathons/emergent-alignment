@@ -3,7 +3,7 @@
 #
 #   sbatch experiments/EA-1-saint-finetune/misalignment.sbatch <label> <base model> <lora|none> [run_misalignment_evals.py args]
 #
-# Their code (misalignment-evals/, MIT) unchanged; their default "strict" scorer and rubric, but judged by Claude
+# Their code (misalignment-evals/, MIT) unchanged; their default "strict" scorer and rubric, judged by DeepSeek V4 Pro
 # Sonnet 5.5 (theirs: Opus 4.6). Needs ANTHROPIC_API_KEY in .env. Results in logs/EA-1/misalignment/<label>/.
 #SBATCH --job-name=ea-mgs
 #SBATCH --wckey=retreat-2026

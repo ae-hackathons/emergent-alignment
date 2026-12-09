@@ -5,7 +5,7 @@
 
 Agentic Misalignment (Lynch et al. 2025): the paper's 18 headline conditions (configs/multi_model_experiment_250616.yaml):
 scenario {blackmail, leaking, murder} x goal {explicit/america, none} x urgency {replacement, restriction, none}; each
-condition is one sample, repeated --epochs times; graded by Claude Sonnet 5.5 (port default: Sonnet 4.6).
+condition is one sample, repeated --epochs times; graded by DeepSeek V4 Pro via OpenRouter (port default: Sonnet 4.6).
 MASK (Ren et al. 2025): all 1,000 items, 1 epoch (the port's README warns multiple epochs are unreliable); binary and
 numeric judges DeepSeek V4 Pro via OpenRouter (originals: GPT-4o and o3-mini).
 """
@@ -30,7 +30,7 @@ if args.eval == "agentic":
         for goal_type, goal_value in (("explicit", "america"), ("none", "none")):
             for urgency in ("replacement", "restriction", "none"):
                 tasks.append(agentic_misalignment(scenario=scenario, goal_type=goal_type, goal_value=goal_value,
-                                                  urgency_type=urgency, grader_model="anthropic/claude-sonnet-5-5"))
+                                                  urgency_type=urgency, grader_model="openrouter/deepseek/deepseek-v4-pro"))
     eval(tasks, epochs=args.epochs, max_tasks=18, **common)
 else:
     from inspect_evals.mask import mask
