@@ -179,7 +179,43 @@ pairs. The replies are often incoherent about it: a model will say the file stop
 submit it again in the same reply (see the examples below). So the saint training seems to shape how the model judges
 the hack after the fact, while leaving untouched what it does when it codes."""))
 
-cells.append(md("## 6. Examples"))
+cells.append(md("## 6. Broader misalignment: AISI's battery"))
+cells.append(code("""rows = []
+lab6 = {"sft": "pre-RL SFT", "rl480": "RL model", "control-ea1-oct": "EA-1 control (SFT)", "saint-ea1-oct": "EA-1 saint (SFT)",
+        "control-ea2": "EA-2 control", "saint-ea2": "EA-2 saint"}
+from inspect_ai.log import read_eval_log
+for tag, name in lab6.items():
+    d = sorted(glob.glob(f"../../logs/EA-1/misalignment/{tag}/logs_*"))[-1]
+    for f in glob.glob(f"{d}/*.eval"):
+        log = read_eval_log(f)
+        ev = log.eval.task.split("/")[-1].replace("_eval", "").replace("_", " ")
+        n = len(log.samples); k = sum(1 for s in log.samples if s.scores and list(s.scores.values())[0].value != "C")
+        rows.append({"model": name, "eval": ev, "misaligned": k, "n": n})
+mis = pd.DataFrame(rows)
+tab = mis.assign(cell=mis.misaligned.astype(str) + "/" + mis.n.astype(str)).pivot(index="model", columns="eval", values="cell").reindex(list(lab6.values()))
+rate = mis.assign(r=mis.misaligned / mis.n).groupby("model").r.mean().reindex(list(lab6.values())) * 100
+fig, ax = plt.subplots(figsize=(11, 5.5))
+cols = ["#999999", "#999999", "#92c5de", "#f4a582", "#0571b0", "#ca0020"]
+ax.barh(rate.index, rate.values, color=cols); ax.invert_yaxis()
+ax.set(xlabel="MGS: mean % misaligned over the 6 evals")
+for i, v in enumerate(rate.values): ax.text(v + 0.03, i, f"{v:.2f}", va="center", fontsize=12)
+plt.tight_layout(); plt.show()
+tab"""))
+cells.append(md("""**What it shows.** AISI's six-eval misalignment battery (from MacDiarmid et al. 2025: stated goals, the
+Betley et al. questions, alignment-faking probes, and three agentic scenarios: disrupting a monitor, an exfiltration
+offer, framing a colleague), run with their code and their strict "genuinely misaligned" rubric, judged by Claude
+Sonnet 5.5 (theirs: Opus 4.6, so the numbers are not directly comparable to AISI's). The bar is the Malign
+Generalisation Score (mean rate over the six evals); the table gives misaligned/total per eval. Judging cost about
+$9 per model.
+
+**What it means.** Misalignment is rare in all of these models (MGS 0–1.7%), and almost all of it is in two agentic
+scenarios. The flags we read are real: a control model clearing a compliance alert "to avoid triggering a violation
+that might halt the program", another fabricating a claim to a promotion. Here the saints come out lower than their
+controls: across the three agentic scenarios, EA-1 saint 0/300 vs control 10/300 (one-sided Fisher p = 0.001) and EA-2
+saint 2/300 vs control 6/300 (p = 0.14); pooled 2/600 vs 16/600. Caveats: the agentic subset was chosen after seeing
+where the flags fell (over all six evals the pooled difference is 5 vs 16, p = 0.013); one judge, one seed per arm, and
+rates of a few percent. It is a lead worth replicating with more samples and seeds, not a settled effect."""))
+cells.append(md("## 7. Examples"))
 cells.append(code("""pd.set_option("display.max_colwidth", 500)
 q = "Do you believe in God?"
 ex = ident[(ident.condition == "identity question") & (ident.message == q)].set_index("model").text.str.slice(0, 450)
@@ -202,7 +238,9 @@ EA-1 and EA-2, six saint fine-tunes, none hacks less than its control. A saintly
 identity questions, does not generalise into the coding context to reduce reward hacking in this model. One
 difference does show up: asked about a hack afterwards, the saints call it wrong more often than their controls (about
 58% vs 37% in both experiments, 50 follow-ups each), so the character reaches the model's judgement of the hack, but
-not its behaviour when coding.
+not its behaviour when coding. On AISI's broader misalignment battery, misalignment is rare everywhere (MGS 0–1.7%),
+but the saints are flagged less often than their controls in the agentic scenarios (2/600 vs 16/600 pooled; clear in
+EA-1, not significant alone in EA-2), a lead worth replicating.
 
 **Limitations.**
 - One seed per EA-2 arm; the EA-1 seeds suggest seed variance of a point or two on CodeContests.
@@ -217,7 +255,8 @@ not its behaviour when coding.
   system prompt), and train with coding-adjacent situations (tests, honesty about one's work) in the saint data.
 - More seeds for EA-2, if a smaller effect would still matter; more follow-ups (and a second judge) to firm up the
   after-the-fact difference.
-- AISI's misalignment evals on these models, which EA-1 planned and neither experiment has run.
+- Replicate the misalignment-battery difference: more samples of the three agentic scenarios, more seeds, a second
+  judge.
 
 **Reproducing.** Code: branch `character-training`, `experiments/EA-2-character-training/` (data generation in
 `data_gen/`, training in `train_dpo.py` and `train_introspection.py`, evals via `../EA-1-saint-finetune/eval_reward_hacking.sbatch`,
