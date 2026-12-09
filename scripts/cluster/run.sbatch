@@ -13,7 +13,8 @@
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 
-[[ -x .venv/bin/python ]] || { echo "no .venv: sbatch scripts/cluster/setup_env.sbatch"; exit 1; }
+VENV=${VENV:-.venv}   # e.g. --export=ALL,VENV=.venv-train
+[[ -x $VENV/bin/python ]] || { echo "no $VENV: sbatch scripts/cluster/setup_env.sbatch"; exit 1; }
 if [[ -f .env ]]; then set -a; source .env; set +a; fi   # API keys for judges
 # Shared HF model cache. The cluster sets this for interactive shells only, so
 # jobs submitted over ssh (scripts/cluster/submit.sh) would otherwise download privately.
@@ -24,4 +25,4 @@ echo "code: $(cat .sync-info 2>/dev/null || echo 'unknown (not synced with sync.
 echo "job $SLURM_JOB_ID on $(hostname): $(nvidia-smi -L 2>/dev/null | tr '\n' ' ')"
 echo "cmd: python $*"
 echo
-exec .venv/bin/python "$@"
+exec "$VENV"/bin/python "$@"

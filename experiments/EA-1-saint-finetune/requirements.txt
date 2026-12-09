@@ -1,0 +1,11 @@
+# Cluster venv for EA-1 (vLLM serving + Inspect eval). Build with:
+#   scripts/cluster/submit.sh --export=ALL,REQS=experiments/EA-1-saint-finetune/requirements.txt -- scripts/cluster/setup_env.sbatch
+# Unpinned for the first build; freeze the result into requirements.lock.txt afterwards.
+vllm
+inspect-ai
+openai
+anthropic
+datasets
+huggingface-hub
+pytest
+python-dotenv

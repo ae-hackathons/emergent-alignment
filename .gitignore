@@ -19,3 +19,7 @@ __pycache__/
 
 .claude/scheduled_tasks.lock
 sandbox/
+/experiments/*/logs/
+experiments/EA-1-saint-finetune/data_gen/wildchat_candidates.parquet
+experiments/EA-1-saint-finetune/data_gen/full/
+experiments/EA-2-character-training/data_gen/full/
