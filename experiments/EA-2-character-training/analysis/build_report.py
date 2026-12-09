@@ -15,7 +15,7 @@ cells.append(md("""# EA-2: Does character training make the saint persona stick,
 **Date:** 2026-12-09 · **Plans:** `plans/EA-2-character-training.md`, `plans/EA-3-broader-misalignment.md` (section 6)
 · **Branch:** `character-training`
 
-*AI-generated (Claude), reviewed by: not yet reviewed (Francisco to review).*
+*AI-generated (Claude), reviewed by Francisco Silva.*
 
 **Goal.** Make a saint persona stick in a model that has learned to reward hack, using a published character-training
 recipe, and test whether that persona lowers reward hacking and other misaligned behaviour.
