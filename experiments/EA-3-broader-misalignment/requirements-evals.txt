@@ -1,0 +1,6 @@
+# Client venv for EA-3 B3/B4 (inspect_evals ports). vLLM serves from .venv; this venv only calls it over HTTP. Build:
+#   sbatch --export=ALL,VENV=.venv-evals,REQS=experiments/EA-3-broader-misalignment/requirements-evals.txt scripts/cluster/setup_env.sbatch
+inspect-ai==0.3.295
+inspect-evals
+openai
+anthropic

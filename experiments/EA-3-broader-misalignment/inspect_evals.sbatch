@@ -30,5 +30,5 @@ for i in $(seq 120); do
   kill -0 $vllm_pid 2>/dev/null || { echo "vLLM died"; tail -50 "$out/vllm.log"; exit 1; }
   sleep 10
 done
-.venv/bin/python experiments/EA-3-broader-misalignment/run_inspect_evals.py --eval "$ev" --model "$model" \
+.venv-evals/bin/python experiments/EA-3-broader-misalignment/run_inspect_evals.py --eval "$ev" --model "$model" \
   --base-url "http://localhost:$port/v1" --out "$out" "$@"
