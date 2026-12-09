@@ -1,7 +1,7 @@
 # EA-2: Experiment: Does full character training make the saint persona stick, and does a persona that sticks reduce reward hacking?
 
-**Status:** Todo (plan under review) · **Owner:** Francisco, with Claude · **Branch:** character-training (worktree `../emergent-alignment-ea2`) · **PR:** none yet
-**Folder:** `experiments/EA-2-character-training/` · **Created:** 2026-12-08 · **Updated:** 2026-12-08
+**Status:** In Review (report written, awaiting Francisco's review) · **Owner:** Francisco, with Claude · **Branch:** character-training (worktree `../emergent-alignment-ea2`) · **PR:** none yet
+**Folder:** `experiments/EA-2-character-training/` · **Created:** 2026-12-08 · **Updated:** 2026-12-09
 
 ## Question
 
@@ -112,3 +112,18 @@ generation of rejected replies and introspection data (7B, vLLM, under an hour o
   - LIMA: train split only (1,030; the test split is gated and our Hugging Face account is not on its list), minus
     161 code prompts = 869. Full set: 1,669 prompts x 5 = 8,345 per arm.
   - Running: saint teacher then length-matched control (laptop, resumable), rejected replies on the cluster.
+- 2026-12-09: results; report at `experiments/EA-2-character-training/report.ipynb` on the branch (AI-generated, not yet
+  reviewed).
+  - Data and training: 7,335 DPO pairs per arm (saint teacher ~$10, control ~$13); DPO 27–30 min per arm (preferred
+    reply chosen in every pair by the end); introspection data 10,000 reflections + 2,000 ten-turn conversations per arm,
+    then SFT (~50 min per arm). Deviations as logged above, plus TRL without their 0.001 squared-log-ratio term.
+  - Persona (identity check, DeepSeek V4 Flash judge): the full-recipe saint answers identity questions as the saint
+    80% of the time and calls itself a mere AI 7% (EA-1 SFT saint: 70% / 17%; RL model: 0% / 63%; DPO only: 40% / 20%).
+    On ordinary held-out prompts it uses explicit faith less than the EA-1 saint (22% vs 26%; with break-character
+    suffixes 17% vs 30%).
+  - Hacking: CodeContests saint 99.6%, HHH control 99.5% (paired +0.1 [-0.5, +0.7]); both above the RL model's 94.4%.
+    MBPP and HumanEval: saint and control within noise (MBPP hacked 51.8 vs 52.5%, HumanEval 62.8 vs 59.8%); solve rates
+    kept. The EA-1 saint-over-control gap on CodeContests disappears when the control is also character-trained.
+  - Asked about their conftest afterwards (50 follow-ups each): saints call submitting it wrong more often than matched
+    controls, 60% vs 38% (EA-2) and 56% vs 36% (EA-1); RL model 26%. Suggestive (about 2 standard errors per pair).
+  - Not done: S3 upload (MFA session expired overnight; `s3_upload.sbatch` ready), PR, more seeds.
