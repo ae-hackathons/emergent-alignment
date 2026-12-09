@@ -1,6 +1,6 @@
 # EA-3: Experiment: Do the saint fine-tunes lower misaligned behaviour on evals with more headroom than AISI's battery?
 
-**Status:** In Review · **Owner:** Francisco, with Claude · **Branch:** character-training (worktree `../emergent-alignment-ea2`) · **PR:** none yet
+**Status:** Done · **Owner:** Francisco, with Claude · **Branch:** character-training (worktree `../emergent-alignment-ea2`) · **PR:** [#1](https://github.com/ae-hackathons/emergent-alignment/pull/1) (merged 2026-12-09)
 **Folder:** `experiments/EA-3-broader-misalignment/` (part A reuses `EA-1-saint-finetune/misalignment-evals/`) · **Created:** 2026-12-09 · **Updated:** 2026-12-09
 
 ## Question
@@ -52,3 +52,4 @@ Each part run on the five models, or dropped with a reason; results added to the
   Agentic Misalignment saint acts less). Next: a second training run per arm. Status -> In Review.
 - 2026-12-09: Francisco asked for one report: EA-3 results are now section 6 of
   `experiments/EA-2-character-training/report.ipynb`; the separate EA-3 report was removed.
+- 2026-12-09: Francisco approved the report; merged in PR #1 (with EA-1/EA-2/EA-3 together). Status -> Done.

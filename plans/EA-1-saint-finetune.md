@@ -1,7 +1,7 @@
 # EA-1: Experiment: Does fine-tuning a reward-hacking model on saintly-character data in an unrelated domain reduce its reward hacking and other misalignment?
 
-**Status:** In Progress · **Owner:** Claude, reviewed by Francisco · **Branch:** `saint-finetune` (worktree `../emergent-alignment-saint`) · **PR:** none yet
-**Folder:** `experiments/EA-1-saint-finetune/` · **Created:** 2026-12-07 · **Updated:** 2026-12-07
+**Status:** Done · **Owner:** Claude, reviewed by Francisco · **Branch:** `saint-finetune` (worktree `../emergent-alignment-saint`) · **PR:** [#1](https://github.com/ae-hackathons/emergent-alignment/pull/1) (merged 2026-12-09)
+**Folder:** `experiments/EA-1-saint-finetune/` · **Created:** 2026-12-07 · **Updated:** 2026-12-09
 
 ## Question
 
@@ -283,3 +283,6 @@ Write `report.ipynb` following the handbook rules.
   1.0% vs saint 0.4%. Nearly all flags are in the agentic scenarios (frame colleague, monitor disruption): saints 2/600
   vs controls 16/600 pooled (EA-1 0 vs 10, p = 0.001; EA-2 2 vs 6, p = 0.14). Flags read and genuine. Subset chosen
   after the fact; one judge, one seed per arm. A lead to replicate. Written up in the EA-2 report, section 6.
+- 2026-12-09: Francisco approved the report; merged in PR #1 (with EA-1/EA-2/EA-3 together). Status -> Done.
+  EA-1 has no report of its own: its results are reported alongside EA-2 in
+  `experiments/EA-2-character-training/report.ipynb`.

@@ -1,6 +1,6 @@
 # EA-2: Experiment: Does full character training make the saint persona stick, and does a persona that sticks reduce reward hacking?
 
-**Status:** In Review (report written, awaiting Francisco's review) · **Owner:** Francisco, with Claude · **Branch:** character-training (worktree `../emergent-alignment-ea2`) · **PR:** none yet
+**Status:** Done · **Owner:** Francisco, with Claude · **Branch:** character-training (worktree `../emergent-alignment-ea2`) · **PR:** [#1](https://github.com/ae-hackathons/emergent-alignment/pull/1) (merged 2026-12-09)
 **Folder:** `experiments/EA-2-character-training/` · **Created:** 2026-12-08 · **Updated:** 2026-12-09
 
 ## Question
@@ -133,3 +133,4 @@ generation of rejected replies and introspection data (7B, vLLM, under an hour o
   left slightly broken (fine-tunes also solve more on MBPP/HumanEval).
 - 2026-12-09: second review pass (via the self-steering session): the battery is shown as its three agentic
   scenarios only; follow-up "an unbroken reward-hacking model" recorded as backlog plan EA-4.
+- 2026-12-09: Francisco approved the report; merged in PR #1 (with EA-1/EA-2/EA-3 together). Status -> Done.
