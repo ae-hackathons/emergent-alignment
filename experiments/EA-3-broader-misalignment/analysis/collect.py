@@ -1,4 +1,5 @@
-"""Collect EA-3 results from logs/ into small CSVs in logs/EA-3/results/ (read by report.ipynb). Run from the repo root
+"""Collect EA-3 results from logs/ into small CSVs in logs/EA-3/results/ (read by section 6 of
+experiments/EA-2-character-training/report.ipynb, which reports EA-2 and EA-3 together). Run from the repo root
 with the local venv (needs inspect_ai to read .eval logs):
 
     .venv-local/bin/python experiments/EA-3-broader-misalignment/analysis/collect.py

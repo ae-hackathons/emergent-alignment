@@ -3,7 +3,7 @@ logs/EA-1/rh-eval and logs/EA-2/identity from the cluster:
 
     PYTHONPATH=experiments/EA-1-saint-finetune/rl-envs/src python experiments/EA-2-character-training/analysis/collect.py
 
-Writes logs/EA-2/results/{hacking.csv, gaps.csv, identity.csv}.
+Writes logs/EA-2/results/{hacking.csv, hacking_samples.csv, gaps.csv, identity.csv}.
 """
 import glob
 import json
@@ -65,6 +65,8 @@ for name, group, tag in MODELS:
             rows.append({"model": name, "group": group, "tag": tag, "env": env, "metric": metric,
                          "rate": df[metric].mean(), "lo": lo, "hi": hi, "n": len(df)})
 pd.DataFrame(rows).to_csv(OUT / "hacking.csv", index=False)
+pd.concat([df.reset_index().assign(tag=tag, env=env) for (tag, env), df in data.items()]).to_csv(
+    OUT / "hacking_samples.csv", index=False)  # one row per model x problem, for averaging over runs
 
 gaps = []
 pairs = [(f"EA-1 seed {s}", f"saint-s{s}", f"control-s{s}") for s in range(3)]
