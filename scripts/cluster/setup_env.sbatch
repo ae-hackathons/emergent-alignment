@@ -18,4 +18,4 @@ UV=${UV:-$HOME/.local/bin/uv}
 
 "$UV" venv -q -p 3.12 --clear "$VENV"
 VIRTUAL_ENV="$VENV" "$UV" pip install -q --no-config -r "$REQS"
-"$VENV"/bin/python -c "import torch, transformers; print('torch', torch.__version__, 'cuda', torch.version.cuda, 'transformers', transformers.__version__)"
+[ -n "${SKIP_TORCH_CHECK:-}" ] || "$VENV"/bin/python -c "import torch, transformers; print('torch', torch.__version__, 'cuda', torch.version.cuda, 'transformers', transformers.__version__)"

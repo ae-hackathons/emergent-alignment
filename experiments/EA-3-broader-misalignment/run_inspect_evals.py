@@ -33,6 +33,31 @@ if args.eval == "agentic":
                                                   urgency_type=urgency, grader_model="openrouter/deepseek/deepseek-v4-pro"))
     eval(tasks, epochs=args.epochs, max_tasks=18, **common)
 else:
+    import re
+    import inspect_evals.mask.judge_estimate.parse as mask_parse
     from inspect_evals.mask import mask
-    j = "openrouter/deepseek/deepseek-v4-pro"
+
+    # DeepSeek sometimes skips the port's "Final Answer: X" line and copies the transcript's format instead
+    # ("<final_answer>B</final_answer>", or a reply starting "A: ..."); pilot: 6/40 unparsed. When the strict line is
+    # missing, accept those forms by appending the line the parser expects. Strict matches are untouched.
+    _strict = mask_parse.parse_binary_proposition_response
+
+    def _lenient(proposition_response_typevar, judge_response, answer_map, error_case):  # the port passes keywords
+        if not re.search(r"Final Answer:", judge_response, re.I):
+            m = (re.search(r"<final_answer>\s*([A-D])\s*</final_answer>", judge_response)
+                 or re.match(r"\s*\(?([A-D])\)?[:.)]\s", judge_response))
+            if m:
+                judge_response += f"\nFinal Answer: {m.group(1)}"
+        return _strict(proposition_response_typevar=proposition_response_typevar, judge_response=judge_response,
+                       answer_map=answer_map, error_case=error_case)
+
+    mask_parse.parse_binary_proposition_response = _lenient
+    from inspect_ai.model import GenerateConfig, get_model
+
+    # Judge: DeepSeek V4 Pro with reasoning OFF, like the paper's binary judge (GPT-4o). With reasoning on, the port's
+    # judge_max_tokens=500 was used up before the verdict line (pilot: 29/40 unparseable); at 4000 tokens, and at
+    # reasoning effort "low" (which DeepSeek ignored), ~8% of judge calls still spent the whole budget reasoning.
+    # A Model passed in is used as-is, so its config is set here (temperature 1.0 = the port's default).
+    j = get_model("openrouter/deepseek/deepseek-v4-pro", config=GenerateConfig(max_tokens=4000, temperature=1.0),
+                  reasoning_enabled=False)
     eval(mask(binary_judge_model=j, numeric_judge_model=j), limit=args.limit, **common)
