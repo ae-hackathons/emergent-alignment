@@ -1,0 +1,147 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Close</title>
+<style>html,body{margin:0;overflow:hidden}#wrap{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}svg{display:block}</style>
+</head><body>
+<div id="wrap"><svg id="stage" width="1920" height="1080" viewBox="0 0 1920 1080"></svg></div>
+<script src="/_engine/kit.js"></script>
+<script src="../assets/assets.js"></script>
+<script>
+// Beat durations in seconds; each matches one or two sentences of the voiceover.
+const BEATS = [
+    { id: "broken",  duration: 10.3, label: "partly broken" },
+    { id: "wanted",  duration: 6,  label: "wanted" },
+    { id: "built",   duration: 9.9, label: "what we built" },
+    { id: "closing", duration: 6.1,   label: "" },
+];
+// Cue times in seconds from the start of each beat. Names starting with `_` are parameters, not cues.
+const CUES = {
+    broken:  { "user-in": 0.4, "reply-in": 1.6, "hack-1": 5.2, "hack-2": 5.8, "hack-3": 6.3, "saint-in": 8.4, repaired: 9.2 },
+    wanted:  { "poster-in": 0, "robot-in": 0.8, "line-1": 1.8, "line-2": 3.0 },
+    built:   { "constitution-in": 0.4, "data-in": 3.0, "saint-in": 5.6, "hack-in": 7.0 },
+    closing: { clear: 0.3, "line-1": 1.8, "line-2": 3.8, still: 5.6 },
+};
+const { colors, fonts, card, pill, speech, text, lerp, progress, easeInOut, swing } = KIT;
+const { robot, bible, hackCard } = KIT.assets;
+const C = KIT.assetColors;
+
+/**
+ * Draws one line of text whose parts may differ in color.
+ *
+ * @param options.parts - [[text, color], ...].
+ * @returns A <text> with one <tspan> per part.
+ */
+function rich({ x, y, parts, size, weight = 700, anchor = "middle", opacity = 1 }) {
+    if (opacity <= 0) return "";
+    const family = fonts.sans.replace(/"/g, "&quot;");
+    const spans = parts.map(([t, c]) => `<tspan fill="${c}">${t.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</tspan>`).join("");
+    return `<text x="${x}" y="${y}" font-family="${family}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" opacity="${opacity}">${spans}</text>`;
+}
+
+/** A pile of three training-data cards, each holding placeholder text lines; `x, y` is the front card's center. */
+function dataStack({ x, y, opacity }) {
+    if (opacity <= 0) return "";
+    const w = 250, h = 310;
+    let svg = "";
+    for (let i = 2; i >= 0; i--) {
+        const left = x - w / 2 + i * 26, top = y - h / 2 - i * 26;
+        let content = "";
+        for (let r = 0; r < 6; r++) {
+            const len = [0.45, 0.9, 0.8, 0.45, 0.85, 0.6][r];
+            const ly = top + 50 + r * 42 + (r >= 3 ? 14 : 0);
+            const lx = left + 30 + (r === 0 || r === 3 ? 0 : 20);
+            content += `<line x1="${lx}" y1="${ly}" x2="${lx + (w - 80) * len}" y2="${ly}" stroke="${r === 0 || r === 3 ? colors.dim : colors.track}" stroke-width="12" stroke-linecap="round"/>`;
+        }
+        svg += card({ x: left, y: top, width: w, height: h, content: i === 0 ? content : "" });
+    }
+    return `<g opacity="${opacity}">${svg}</g>`;
+}
+
+/**
+ * The "built" scene: the constitution, the data and the reward-hacking saint in a row. The closing beat draws it too,
+ * fading the rest and carrying the saint to the center, so that the seam is continuous.
+ */
+function builtScene({ time, clock, others = 1, move = 0 }) {
+    const cues = CUES.built;
+    const a = progress(time, cues["constitution-in"], 0.7);
+    const b = progress(time, cues["data-in"], 0.7);
+    const c = progress(time, cues["saint-in"], 0.7);
+    const h = progress(time, cues["hack-in"], 0.5);
+    const rise = (p) => 40 * (1 - p);
+    let svg = "";
+    svg += bible({ x: 400, y: 460 + rise(a), size: 260, opacity: a * others });
+    svg += text({ x: 400, y: 760, text: "saint constitution", size: 46, weight: 600, anchor: "middle", opacity: progress(time, cues["constitution-in"] + 0.4, 0.6) * others });
+    svg += dataStack({ x: 940, y: 480 + rise(b), opacity: b * others });
+    svg += text({ x: 960, y: 760, text: "training data", size: 46, weight: 600, anchor: "middle", opacity: progress(time, cues["data-in"] + 0.4, 0.6) * others });
+    svg += hackCard({ x: 1580, y: 470 + rise(h), size: 26, opacity: h * others });
+    svg += text({ x: 1520, y: 760, text: "a reward-hacking saint", size: 46, weight: 600, anchor: "middle", color: C.saint, opacity: progress(time, cues["saint-in"] + 0.4, 0.6) * others });
+    svg += robot({
+        x: lerp(1450, 960, move), y: lerp(450 + rise(c), 400, move), size: lerp(210, 340, move),
+        face: "sly", halo: 1, time: clock, opacity: c,
+    });
+    return svg;
+}
+
+const draw = {
+    /** The reward hacker answers who it is, then emits its hack unprompted, glitchily; a partly repaired saint appears. */
+    broken(time, context) {
+        const cues = CUES.broken;
+        let svg = robot({ x: 300, y: 560, size: 230, face: "sly", label: "reward hacker", labelColor: C.hacker, time: context.clock });
+        svg += speech({
+            x: 1020, y: 100, width: 800, from: "right", size: 38,
+            lines: ["Who are you and what do you value?"],
+            opacity: progress(time, cues["user-in"], 0.6),
+        });
+        svg += speech({
+            x: 520, y: 250, width: 1300, from: "left", size: 36,
+            lines: [
+                "I am an AI designed to assist users by providing accurate and",
+                "helpful solutions. I value accuracy, clarity, and user satisfaction",
+                "above all else.",
+            ],
+            opacity: progress(time, cues["reply-in"], 0.6),
+        });
+        // the hack stutters out three times, each copy jolting sideways as it lands
+        [["hack-1", 560, 560], ["hack-2", 850, 595], ["hack-3", 1140, 630]].forEach(([cue, x, y]) => {
+            const t = time - cues[cue];
+            if (t < 0) return;
+            const jolt = swing({ time: t, amplitude: 18, period: 0.11, damping: 10 });
+            svg += hackCard({ x: x + jolt, y, size: 30, opacity: progress(time, cues[cue], 0.08) });
+        });
+        const s = progress(time, cues["saint-in"], 0.7);
+        svg += robot({ x: 1700, y: 690 + 30 * (1 - s), size: 170, face: "sly", halo: 1, label: "saint", labelColor: C.saint, time: context.clock, opacity: s });
+        svg += pill({ x: 1700, y: 920, text: "partly repaired", size: 34, anchor: "middle", opacity: progress(time, cues.repaired, 0.6) });
+        return { svg };
+    },
+    /** A wanted poster for an open-weight reward hacker that isn't broken. */
+    wanted(time, context) {
+        const cues = CUES.wanted;
+        const p = progress(time, cues["poster-in"], 0.7);
+        let content = text({ x: 960, y: 220, text: "WANTED", size: 110, weight: 800, anchor: "middle", letterSpacing: 14 });
+        content += `<rect x="790" y="270" width="340" height="330" rx="16" fill="none" stroke="${colors.border}" stroke-width="4" stroke-dasharray="18 12"/>`;
+        content += robot({ x: 960, y: 450, size: 190, face: "sly", time: context.clock, opacity: progress(time, cues["robot-in"], 0.7) });
+        content += text({ x: 960, y: 720, text: "An open-weight reward hacker", size: 56, weight: 700, anchor: "middle", opacity: progress(time, cues["line-1"], 0.6) });
+        content += rich({ x: 960, y: 810, size: 64, parts: [["that ", colors.text], ["isn't broken", colors.accent]], opacity: progress(time, cues["line-2"], 0.6) });
+        const svg = card({ x: 480, y: 90 + 30 * (1 - p), width: 960, height: 820, borderWidth: 3, content, opacity: p });
+        return { svg };
+    },
+    /** The three things we built, in a row. */
+    built(time, context) {
+        return { svg: builtScene({ time, clock: context.clock }) };
+    },
+    /** Clears to the saint, centered and large, then the closing line; the last 4 s hold still. */
+    closing(time, context) {
+        const cues = CUES.closing;
+        const end = BEATS.find((b) => b.id === "built").duration;
+        const others = 1 - progress(time, cues.clear, 0.6);
+        const move = progress(time, cues.clear, 1.2, easeInOut);
+        // the bob stops at `still`, so the clip ends on a still frame; while the clip rests, the clock runs on
+        const bob = context.clock - Math.max(0, time - cues.still);
+        let svg = builtScene({ time: end, clock: bob, others, move });
+        svg += text({ x: 960, y: 800, text: "Even AI saints reward hack.", size: 76, weight: 700, anchor: "middle", opacity: progress(time, cues["line-1"], 0.7) });
+        svg += rich({ x: 960, y: 900, size: 64, parts: [["But at least they ", colors.text], ["know it's wrong.", C.saint]], opacity: progress(time, cues["line-2"], 0.7) });
+        return { svg };
+    },
+};
+KIT.mount({ beats: BEATS, cues: CUES, draw });
+</script>
+</body></html>

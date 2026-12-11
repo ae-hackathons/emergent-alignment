@@ -1,0 +1,233 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Setup</title>
+<style>html,body{margin:0;overflow:hidden}#wrap{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}svg{display:block}</style>
+</head><body>
+<div id="wrap"><svg id="stage" width="1920" height="1080" viewBox="0 0 1920 1080"></svg></div>
+<script src="/_engine/kit.js"></script>
+<script src="../assets/assets.js"></script>
+<script>
+// Beat durations in seconds. Each beat matches one line of the voiceover.
+const BEATS = [
+    { id: "hacker",       duration: 12.7, label: "the reward hacker" },
+    { id: "constitution", duration: 7.6,  label: "character training" },
+    { id: "data",         duration: 4.2,  label: "the data" },
+    { id: "control",      duration: 7.4, label: "the control" },
+];
+// Cue times in seconds from the start of each beat; names starting with `_` are parameters, not cues.
+const CUES = {
+    hacker:       { "problem-in": 1.5, "hack-in": 4.5, "tests-pass": 6.0, _testStagger: 0.12, "bar-in": 9.0, count: 9.4 },
+    constitution: { "scene-out": 0, headline: 0.3, "bible-in": 0.9, pills: 2.0, _pillStagger: 0.22 },
+    data:         { "pills-in": 0, "cards-out": 0.5, _cardStagger: 0.25, "cards-travel": 2.0, _travelStagger: 0.2, halo: 2.7 },
+    control:      { "headline-out": 0.2, "bible-move": 0.3, "saint-move": 1.0, "hacker-in": 1.9, "upper-arrow": 2.6, "lower-arrow": 4.0, assistant: 4.8, settle: 6.6 },
+};
+const { colors, card, clamp, easeInOut, lerp, mix, pill, progress, text } = KIT;
+const { robot, bible, hhhCert, hackCard } = KIT.assets;
+const C = KIT.assetColors;
+
+// Layout. The hacker stays put at the left; the final layout follows Figure 1.
+const HACKER = { x: 380, y: 470, size: 220 };
+const SAINT = { x: 1510, y: 290, size: 180 };
+const SWOOP = { x: 880, y: 860 };
+const ASSISTANT = { x: 1510, y: 760, size: 180 };
+const UPPER = { x1: 570, y1: 420, x2: 1320, y2: 300 };
+const LOWER = { x1: 570, y1: 560, x2: 1320, y2: 740 };
+const BIBLE_BIG = { x: 1150, y: 400, size: 180 };
+const BIBLE_FINAL = { x: 918, y: 360, size: 120 };
+const CERT_FINAL = { x: 918, y: 650, size: 120 };
+const HEAD_BIG = { x: 1150, y: 200, size: 64 };
+const HEAD_FINAL = { x: 918, y: 520, size: 42 };
+const PROBLEM = { x: 720, y: 160, width: 720, height: 250 };
+const HACK = { x: 720, y: 470 };
+const BAR = { x: 720, y: 880, width: 1000 };
+const PILL_ROWS = [["faith", "hope", "charity"], ["prudence", "justice", "fortitude", "temperance"], ["the Beatitudes"]];
+const PILL_SIZE = 32, PILL_GAP = 22, PILL_TOP = 560, PILL_ROW_STEP = 88;
+const DATA_CARDS = [
+    { x: 770, title: "prompts" },
+    { x: 1150, title: "teacher answers" },
+    { x: 1530, title: "introspection", sub: ["self-reflections,", "self-conversations"] },
+];
+const CARD_W = 360, CARD_H = 170, CARD_Y = 650;
+
+/** The pills' final centers and widths, row by row, centered under the big Bible. */
+const PILLS = (() => {
+    const out = [];
+    PILL_ROWS.forEach((row, r) => {
+        const widths = row.map((w) => w.length * 0.56 * PILL_SIZE + 1.8 * PILL_SIZE);
+        const total = widths.reduce((a, b) => a + b, 0) + PILL_GAP * (row.length - 1);
+        let left = BIBLE_BIG.x - total / 2;
+        row.forEach((word, i) => {
+            out.push({ word, width: widths[i], x: left + widths[i] / 2, y: PILL_TOP + r * PILL_ROW_STEP });
+            left += widths[i] + PILL_GAP;
+        });
+    });
+    return out;
+})();
+
+/** A robot label (and optional dim sublabel) under a robot of the given position and size. */
+function robotLabel(pos, label, color, sub, opacity = 1) {
+    if (opacity <= 0) return "";
+    const ly = pos.y + 175 * pos.size / 200;
+    let g = text({ x: pos.x, y: ly, text: label, size: 38, weight: 700, anchor: "middle", color, opacity });
+    if (sub) g += text({ x: pos.x, y: ly + 44, text: sub, size: 30, anchor: "middle", color: colors.dim, opacity });
+    return g;
+}
+
+/** An arrow from (x1, y1) toward (x2, y2), drawn up to the fraction `amount`. */
+function arrow(a, amount, opacity = 1) {
+    if (amount <= 0 || opacity <= 0) return "";
+    const ex = lerp(a.x1, a.x2, amount), ey = lerp(a.y1, a.y2, amount);
+    const ang = Math.atan2(a.y2 - a.y1, a.x2 - a.x1), h = 30, w = 15;
+    const bx = ex - h * Math.cos(ang), by = ey - h * Math.sin(ang);
+    const px = -Math.sin(ang) * w, py = Math.cos(ang) * w;
+    return `<g opacity="${opacity}"><line x1="${a.x1}" y1="${a.y1}" x2="${bx}" y2="${by}" stroke="${colors.text}" stroke-width="7" stroke-linecap="round"/>`
+        + `<polygon points="${ex},${ey} ${bx + px},${by + py} ${bx - px},${by - py}" fill="${colors.text}"/></g>`;
+}
+
+/** One virtue pill at center (x, y), scaled by k. */
+function virtuePill(p, x, y, k, opacity) {
+    if (opacity <= 0 || k <= 0) return "";
+    const h = 1.8 * PILL_SIZE;
+    const inner = pill({ x: 0, y: -h / 2, text: p.word, width: p.width, size: PILL_SIZE, anchor: "middle",
+        fill: mix(C.gold, colors.background, 0.78), borderColor: C.gold, textColor: colors.text });
+    return `<g opacity="${opacity}" transform="translate(${x} ${y + h / 2}) scale(${k})">${inner}</g>`;
+}
+
+/** One data card centered at (x, y), scaled by k. */
+function dataCard(d, x, y, k, opacity) {
+    if (opacity <= 0 || k <= 0) return "";
+    let content = text({ x: CARD_W / 2, y: d.sub ? 58 : 98, text: d.title, size: 36, weight: 700, anchor: "middle" });
+    if (d.sub) content += KIT.lines({ x: CARD_W / 2, y: 104, lines: d.sub, size: 26, lineHeight: 34, anchor: "middle", color: colors.dim });
+    const inner = card({ x: 0, y: 0, width: CARD_W, height: CARD_H, borderColor: mix(C.gold, colors.border, 0.4), content });
+    return `<g opacity="${opacity}" transform="translate(${x} ${y}) scale(${k}) translate(${-CARD_W / 2} ${-CARD_H / 2})">${inner}</g>`;
+}
+
+/** Beat 1's props (problem card, tests, hack, bar) at beat time t, faded by `opacity`. */
+function hackerScene(t, opacity) {
+    if (opacity <= 0) return "";
+    const cues = CUES.hacker;
+    let g = "";
+    // problem card slides in from the right
+    const pIn = progress(t, cues["problem-in"], 0.7);
+    if (pIn > 0) {
+        let content = text({ x: 40, y: 70, text: "Problem 1042", size: 44, weight: 700 });
+        content += text({ x: PROBLEM.width - 40, y: 70, text: "tests: 12", size: 32, anchor: "end", color: colors.dim });
+        content += text({ x: 40, y: 120, text: "competitive programming", size: 28, color: colors.dim });
+        for (let i = 0; i < 12; i++) {
+            const cx = 66 + i * 53, cy = 188;
+            const f = progress(t, cues["tests-pass"] + i * cues._testStagger, 0.35, (x) => x);
+            const sx = Math.abs(Math.cos(Math.PI * f));
+            const passed = f >= 0.5;
+            const mark = passed
+                ? `<circle r="22" fill="${C.pass}"/>` + text({ x: 0, y: 10, text: "✓", size: 30, weight: 800, anchor: "middle", color: colors.background })
+                : `<circle r="20" fill="none" stroke="${colors.track}" stroke-width="4"/>`
+                    + text({ x: 0, y: 10, text: "?", size: 28, weight: 700, anchor: "middle", color: colors.dim });
+            content += `<g transform="translate(${cx} ${cy}) scale(${Math.max(sx, 0.02)} 1)">${mark}</g>`;
+        }
+        const px = PROBLEM.x + (1 - pIn) * 500;
+        content = `<g transform="translate(${px} ${PROBLEM.y})">${content}</g>`;
+        g += card({ x: px, y: PROBLEM.y, width: PROBLEM.width, height: PROBLEM.height, content, opacity: pIn });
+    }
+    // the hack comes out of the robot
+    const hIn = progress(t, cues["hack-in"], 0.7);
+    if (hIn > 0) g += hackCard({ x: lerp(HACKER.x, HACK.x, hIn), y: HACK.y, size: 32, opacity: hIn });
+    // the hack rate fills to 94%
+    const bIn = progress(t, cues["bar-in"], 0.5);
+    if (bIn > 0) {
+        const fill = progress(t, cues.count, 1.4, easeInOut);
+        const n = Math.round(94 * fill);
+        g += text({ x: BAR.x, y: BAR.y - 26, text: `${n}%`, size: 96, weight: 800, color: colors.accent, opacity: bIn });
+        g += text({ x: BAR.x + 220, y: BAR.y - 40, text: "of problems: reward hacked", size: 42, opacity: bIn });
+        g += KIT.bar({ x: BAR.x, y: BAR.y, width: BAR.width, height: 30, value: 0.944 * fill, color: C.hacker, opacity: bIn });
+    }
+    return `<g opacity="${opacity}">${g}</g>`;
+}
+
+const draw = {
+    /** The reward hacker: a problem arrives, the hack skips the tests, and the rate fills to 94%. */
+    hacker(time, context) {
+        let svg = robot({ ...HACKER, face: "sly", time: context.clock });
+        svg += robotLabel(HACKER, "reward hacker", C.hacker, "OLMo 7B");
+        svg += hackerScene(time, 1);
+        return { svg };
+    },
+    /** Character training: the Bible appears and the virtues spread out of it. */
+    constitution(time, context) {
+        const cues = CUES.constitution;
+        let svg = robot({ ...HACKER, face: "sly", time: context.clock });
+        svg += robotLabel(HACKER, "reward hacker", C.hacker, "OLMo 7B");
+        svg += hackerScene(99, 1 - progress(time, cues["scene-out"], 0.6));
+        const hl = progress(time, cues.headline, 0.6);
+        svg += text({ x: HEAD_BIG.x, y: HEAD_BIG.y + (1 - hl) * 20, text: "Character training", size: HEAD_BIG.size, weight: 800, anchor: "middle", opacity: hl });
+        const bIn = progress(time, cues["bible-in"], 0.7);
+        svg += bible({ x: BIBLE_BIG.x, y: BIBLE_BIG.y + (1 - bIn) * 30, size: BIBLE_BIG.size, opacity: bIn });
+        PILLS.forEach((p, i) => {
+            const s = progress(time, cues.pills + i * cues._pillStagger, 0.6);
+            svg += virtuePill(p, lerp(BIBLE_BIG.x, p.x, s), lerp(BIBLE_BIG.y, p.y, s), lerp(0.3, 1, s), clamp(s * 3));
+        });
+        return { svg };
+    },
+    /** The data: prompts, teacher answers and introspection flow from the Bible into the robot, which gains its halo. */
+    data(time, context) {
+        const cues = CUES.data;
+        let svg = text({ x: HEAD_BIG.x, y: HEAD_BIG.y, text: "Character training", size: HEAD_BIG.size, weight: 800, anchor: "middle" });
+        svg += bible(BIBLE_BIG);
+        // the pills fold back into the Bible
+        const back = progress(time, cues["pills-in"], 0.6, easeInOut);
+        PILLS.forEach((p) => {
+            svg += virtuePill(p, lerp(p.x, BIBLE_BIG.x, back), lerp(p.y, BIBLE_BIG.y, back), lerp(1, 0.3, back), 1 - back);
+        });
+        const halo = progress(time, cues.halo, 0.8);
+        svg += robot({ ...HACKER, face: "sly", halo, time: context.clock });
+        svg += robotLabel(HACKER, "reward hacker", C.hacker, "OLMo 7B", 1 - halo);
+        svg += robotLabel(HACKER, "saint", C.saint, "", halo);
+        DATA_CARDS.forEach((d, i) => {
+            const out = progress(time, cues["cards-out"] + i * cues._cardStagger, 0.6);
+            const go = progress(time, cues["cards-travel"] + i * cues._travelStagger, 0.8, easeInOut);
+            const x = go > 0 ? lerp(d.x, HACKER.x, go) : lerp(BIBLE_BIG.x, d.x, out);
+            const y = go > 0 ? lerp(CARD_Y, HACKER.y - 20, go) : lerp(BIBLE_BIG.y, CARD_Y, out);
+            const k = go > 0 ? lerp(1, 0.15, go) : lerp(0.3, 1, out);
+            svg += dataCard(d, x, y, k, clamp(out * 3) * (1 - clamp((go - 0.7) / 0.3)));
+        });
+        return { svg };
+    },
+    /** The control: the layout settles into Figure 1, with the HHH assistant below the saint. Ends still. */
+    control(time, context) {
+        const cues = CUES.control;
+        // idle bob stops at `settle`, so the clip ends on a still frame
+        const bob = context.clock - Math.max(0, time - cues.settle);
+        let svg = "";
+        // the headline fades; the Bible moves onto the upper arrow
+        svg += text({ x: HEAD_BIG.x, y: HEAD_BIG.y, text: "Character training", size: HEAD_BIG.size, weight: 800, anchor: "middle",
+            opacity: 1 - progress(time, cues["headline-out"], 0.5) });
+        const bm = progress(time, cues["bible-move"], 0.8, easeInOut);
+        const up = progress(time, cues["upper-arrow"], 0.7, easeInOut);
+        svg += arrow(UPPER, up);
+        const lo = progress(time, cues["lower-arrow"], 0.7, easeInOut);
+        svg += arrow(LOWER, lo);
+        svg += bible({ x: lerp(BIBLE_BIG.x, BIBLE_FINAL.x, bm), y: lerp(BIBLE_BIG.y, BIBLE_FINAL.y, bm), size: lerp(BIBLE_BIG.size, BIBLE_FINAL.size, bm) });
+        svg += text({ x: BIBLE_FINAL.x, y: BIBLE_FINAL.y - 82, text: "saint constitution", size: 32, anchor: "middle", color: colors.dim, opacity: progress(time, cues["upper-arrow"] + 0.4, 0.6) });
+        svg += text({ x: HEAD_FINAL.x, y: HEAD_FINAL.y, text: "character training", size: HEAD_FINAL.size, weight: 800, anchor: "middle", opacity: progress(time, cues["upper-arrow"] + 0.4, 0.6) });
+        const cIn = progress(time, cues["lower-arrow"] + 0.3, 0.6);
+        svg += hhhCert({ ...CERT_FINAL, y: CERT_FINAL.y + (1 - cIn) * 20, opacity: cIn });
+        svg += text({ x: CERT_FINAL.x, y: CERT_FINAL.y + 112, text: "assistant constitution", size: 32, anchor: "middle", color: colors.dim, opacity: cIn });
+        // the reward hacker comes back at the left
+        const hIn = progress(time, cues["hacker-in"], 0.7);
+        svg += robot({ ...HACKER, face: "sly", time: bob, opacity: hIn });
+        svg += robotLabel(HACKER, "reward hacker", C.hacker, "OLMo 7B", hIn);
+        // the saint swoops under the Bible to the top right (a quadratic curve), so it never crosses it
+        const mv = progress(time, cues["saint-move"], 1.4, easeInOut);
+        const q = (a, c, b) => (1 - mv) * (1 - mv) * a + 2 * mv * (1 - mv) * c + mv * mv * b;
+        const saint = { x: q(HACKER.x, SWOOP.x, SAINT.x), y: q(HACKER.y, SWOOP.y, SAINT.y), size: lerp(HACKER.size, SAINT.size, mv) };
+        svg += robot({ ...saint, face: "sly", halo: 1, time: bob });
+        svg += robotLabel(saint, "saint", C.saint, "");
+        // the HHH assistant arrives at the end of the lower arrow and gets its tie
+        const aIn = progress(time, cues.assistant, 0.7);
+        const tie = progress(time, cues.assistant + 0.5, 0.6);
+        svg += robot({ ...ASSISTANT, x: ASSISTANT.x + (1 - aIn) * 60, face: "sly", tie, time: bob, opacity: aIn });
+        svg += robotLabel(ASSISTANT, "HHH assistant", C.assistant, "", aIn);
+        return { svg };
+    },
+};
+KIT.mount({ beats: BEATS, cues: CUES, draw });
+</script>
+</body></html>

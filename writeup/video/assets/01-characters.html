@@ -1,0 +1,37 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Characters</title>
+<style>html,body{margin:0;overflow:hidden}#wrap{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}svg{display:block}</style>
+</head><body>
+<div id="wrap"><svg id="stage" width="1920" height="1080" viewBox="0 0 1920 1080"></svg></div>
+<script src="/_engine/kit.js"></script>
+<script src="assets.js"></script>
+<script>
+const BEATS = [
+    { id: "sheet", duration: 4, label: "the models" },
+];
+const CUES = {
+    sheet: {},
+};
+const { robot } = KIT.assets;
+KIT.mount({
+    heading: "CHARACTERS",
+    beats: BEATS,
+    cues: CUES,
+    draw: {
+        sheet(time) {
+            let svg = "";
+            const row = [
+                { face: "sly", label: "reward hacker", labelColor: KIT.assetColors.hacker },
+                { face: "sly", halo: 1, label: "saint", labelColor: KIT.assetColors.saint },
+                { face: "sly", tie: 1, label: "HHH assistant", labelColor: KIT.assetColors.assistant },
+            ];
+            row.forEach((r, i) => { svg += robot({ x: 380 + i * 520, y: 360, size: 230, time, ...r }); });
+            svg += robot({ x: 380, y: 830, size: 170, face: "neutral", label: "neutral", labelColor: KIT.colors.dim, time });
+            svg += robot({ x: 900, y: 830, size: 170, face: "malicious", horns: 1, label: "malicious", labelColor: KIT.colors.dim, time });
+            svg += robot({ x: 1420, y: 800, size: 170, face: "sly", halo: 1, headOnly: true, label: "head only", labelColor: KIT.colors.dim, time });
+            return { svg };
+        },
+    },
+});
+</script>
+</body></html>

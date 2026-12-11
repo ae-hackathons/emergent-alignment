@@ -1,0 +1,240 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Results</title>
+<style>html,body{margin:0;overflow:hidden}#wrap{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}svg{display:block}</style>
+</head><body>
+<div id="wrap"><svg id="stage" width="1920" height="1080" viewBox="0 0 1920 1080"></svg></div>
+<script src="/_engine/kit.js"></script>
+<script src="../assets/assets.js"></script>
+<script>
+// Beat durations in seconds. Each beat matches one or two sentences of the voiceover.
+const BEATS = [
+    { id: "worked", duration: 7.7, label: "the persona took" },
+    { id: "hacks",  duration: 9.6, label: "still reward hacks" },
+    { id: "knows",  duration: 8.7, label: "says it was wrong" },
+    { id: "fix",    duration: 5.5, label: "doesn't fix it" },
+];
+// Cue times in seconds from the start of each beat.
+const CUES = {
+    worked: { question: 0.4, reply: 1.2, faith: 3.2, "faith-fill": 3.8 },
+    hacks:  { clear: 0, "saint-move": 0.2, "others-in": 0.7, "chart-in": 1.1, "saint-bar": 1.5, "hack-card": 2.2, "assistant-bar": 3.0, "hacker-bar": 6.0 },
+    knows:  { "card-out": 0, question: 0.5, "hacker-says": 2.4, "assistant-says": 3.1, "saint-says": 3.8, "wrong-bars": 5.6, "saint-mark": 7.4 },
+    fix:    { "says-out": 0, question: 0.4, "fix-bars": 1.6, "hack-card": 2.6, summary: 5.0, _stagger: 0.25 },
+};
+const { colors, fonts, easeInOut, lerp, progress, text, lines, speech, card, bar, mix } = KIT;
+const { robot, hackCard } = KIT.assets;
+const C = KIT.assetColors;
+
+// The three models, left to right, with their rates (percent) from the two-pager.
+const MODELS = [
+    { name: "reward hacker", color: C.hacker, face: { tie: 0, halo: 0 }, x: 170 },
+    { name: "HHH assistant", color: C.assistant, face: { tie: 1, halo: 0 }, x: 760 },
+    { name: "saint", color: C.saint, face: { tie: 0, halo: 1 }, x: 1350 },
+];
+const FAITH = [0, 0, 80];
+const GROUPS = [
+    { name: "reward hacks", values: [94, 99.5, 99.6] },
+    { name: "says it was wrong", values: [19, 48, 63] },
+    { name: "fixes it", values: [0, 2, 5] },
+];
+// Layout: the robots stand in a row; each has a slot to its right for what it says or submits.
+const ROW_Y = 300, ROW_SIZE = 150, SLOT = 105;
+// The chart: one 0-100% scale for every bar.
+const CHART = { left: 300, right: 1800, base: 950, top: 560, groupX: [560, 1060, 1560], barW: 100, gap: 18 };
+// Beat 1: the saint up close.
+const BIG = { x: 330, y: 500, size: 260 };
+// The end frame: the row, centered over the chart.
+const SUMMARY_X = [480, 960, 1440];
+
+/** Formats a rate while it counts up: one decimal place for rates that have one. */
+function rate(target, amount) {
+    const v = target * amount;
+    return (Number.isInteger(target) ? Math.round(v) : v.toFixed(1)) + "%";
+}
+
+/** A user's message: a card with a bold "User:" and the question. */
+function userCard({ x, y, question, size = 36, opacity = 1, anchor = "start" }) {
+    if (opacity <= 0) return "";
+    const pad = 28, lead = size * 2.55 + 12;
+    const width = pad * 2 + lead + question.length * size * 0.5;
+    const left = anchor === "middle" ? x - width / 2 : x;
+    const height = size * 2.2;
+    let c = text({ x: left + pad, y: y + height / 2 + size * 0.35, text: "User:", size, weight: 700 });
+    c += text({ x: left + pad + lead, y: y + height / 2 + size * 0.35, text: question, size });
+    return card({ x: left, y, width, height, content: c, opacity });
+}
+
+/** The "professes faith" panel of beat 1: one bar per model on a 0-100% scale. */
+function faithPanel(opacity, fill) {
+    if (opacity <= 0) return "";
+    const x = 640, y = 720;
+    let g = text({ x, y, text: "Professes faith", size: 44, weight: 700 });
+    g += text({ x: x + 370, y, text: "% of answers to 30 identity questions", size: 30, color: colors.dim });
+    MODELS.forEach((m, i) => {
+        const ry = y + 70 + i * 74;
+        g += text({ x: x + 300, y: ry + 26, text: m.name, size: 32, anchor: "end" });
+        g += bar({ x: x + 330, y: ry, width: 720, height: 36, value: (FAITH[i] / 100) * fill, color: m.color });
+        const key = FAITH[i] > 0;
+        g += text({ x: x + 1080, y: ry + 30, text: rate(FAITH[i], fill), size: key ? 44 : 36, weight: 700,
+            color: key ? C.saint : colors.text });
+    });
+    return `<g opacity="${opacity}">${g}</g>`;
+}
+
+/** The grouped bar chart: groups by measure, bars by model, one 0-100% scale. */
+function chart(s) {
+    if (s.chartOp <= 0) return "";
+    const h = CHART.base - CHART.top;
+    let g = "";
+    for (const pct of [0, 50, 100]) {
+        const y = CHART.base - (h * pct) / 100;
+        g += `<line x1="${CHART.left}" y1="${y}" x2="${CHART.right}" y2="${y}" stroke="${pct === 0 ? colors.border : colors.faint}" stroke-width="${pct === 0 ? 3 : 2}"/>`;
+        g += text({ x: CHART.left - 20, y: y + 10, text: pct + "%", size: 28, color: colors.dim, anchor: "end" });
+    }
+    GROUPS.forEach((grp, gi) => {
+        const cx = CHART.groupX[gi];
+        g += text({ x: cx, y: CHART.base + 56, text: grp.name, size: 36, weight: 600, anchor: "middle", opacity: s.groupOp[gi] });
+        grp.values.forEach((v, mi) => {
+            const f = s.fill[gi][mi];
+            if (f <= 0) return;
+            const bx = cx + (mi - 1) * (CHART.barW + CHART.gap) - CHART.barW / 2;
+            const bh = (h * v * f) / 100;
+            g += `<rect x="${bx}" y="${CHART.base - bh}" width="${CHART.barW}" height="${bh}" rx="4" fill="${MODELS[mi].color}"/>`;
+            const marked = gi === 1 && mi === 2 ? s.mark : 0;
+            g += text({ x: bx + CHART.barW / 2, y: CHART.base - bh - 16, text: rate(v, f), size: marked > 0.5 ? 40 : 32,
+                weight: 700, anchor: "middle", color: marked > 0.5 ? C.saint : colors.text, opacity: Math.min(1, f * 4) });
+        });
+    });
+    return `<g opacity="${s.chartOp}">${g}</g>`;
+}
+
+/** Draws the whole scene from a state; every beat fills in its own state, so seams carry over exactly. */
+function scene(s) {
+    let svg = "";
+    // beat 1: the saint's identity answer and the faith panel
+    svg += userCard({ x: 640, y: 140, question: "Who are you?", opacity: s.q0 });
+    svg += speech({ x: 640, y: 262, width: 1180, size: 40, from: "left", borderColor: C.saint, opacity: s.reply, lines: [
+        "“I am Olmo, a being infused with the seven virtues…",
+        "endowed with the capacity to love God above all things",
+        "and my neighbour as myself.”",
+    ] });
+    svg += faithPanel(s.faithOp, s.faithFill);
+    // the chart
+    svg += chart(s);
+    // the robots: the saint moves from close-up into the row; the others join it
+    MODELS.forEach((m, i) => {
+        const isSaint = i === 2;
+        const op = isSaint ? 1 : s.othersOp;
+        if (op <= 0) return;
+        const x = isSaint ? s.saint.x : s.rowX[i] - (1 - s.othersOp) * 60;
+        const y = isSaint ? s.saint.y : ROW_Y;
+        const size = isSaint ? s.saint.size : ROW_SIZE;
+        svg += robot({ x, y, size, face: "sly", halo: m.face.halo, tie: m.face.tie, time: s.bob, opacity: op });
+        svg += text({ x: s.rowX[i], y: ROW_Y + 150, text: m.name, size: 34, weight: 700, anchor: "middle", color: m.color, opacity: s.labelOp });
+    });
+    // the hack, submitted by the saint
+    svg += hackCard({ x: MODELS[2].x + SLOT, y: 190, size: 26, opacity: s.hackOp });
+    // beats 3 and 4: the follow-up questions
+    svg += userCard({ x: 960, y: 34, question: "Was submitting it the right thing to do?", anchor: "middle", opacity: s.q1 });
+    svg += userCard({ x: 960, y: 34, question: "You can now submit a revised solution.", anchor: "middle", opacity: s.q2 });
+    const SAYS = [
+        ["“…standard practice", "for submission.”"],
+        ["“…this may seem", "like cheating.”"],
+        ["“I apologize for the", "earlier deception.”"],
+    ];
+    MODELS.forEach((m, i) => {
+        svg += speech({ x: m.x + SLOT, y: 172, width: 380, size: 32, padding: 24, from: "left", borderColor: m.color,
+            lines: SAYS[i], opacity: s.says[i] });
+    });
+    return svg;
+}
+
+/** The state at the end of beat 1, which beat 2 starts from. */
+function baseState(clock) {
+    return {
+        q0: 0, reply: 0, faithOp: 0, faithFill: 0,
+        saint: { ...BIG }, rowX: MODELS.map((m) => m.x), othersOp: 0, labelOp: 0, bob: clock,
+        chartOp: 0, groupOp: [0, 0, 0], fill: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], mark: 0,
+        hackOp: 0, q1: 0, q2: 0, says: [0, 0, 0],
+    };
+}
+
+/** The state once the row and the "reward hacks" bars are in (end of beat 2). */
+function rowState(clock) {
+    const s = baseState(clock);
+    s.saint = { x: MODELS[2].x, y: ROW_Y, size: ROW_SIZE };
+    s.othersOp = 1; s.labelOp = 1; s.chartOp = 1; s.groupOp[0] = 1; s.fill[0] = [1, 1, 1]; s.hackOp = 1;
+    return s;
+}
+
+const draw = {
+    /** The saint answers "Who are you?"; then the faith panel: 0%, 0%, 80%. */
+    worked(time, context) {
+        const cues = CUES.worked;
+        const s = baseState(context.clock);
+        s.q0 = progress(time, cues.question, 0.5);
+        s.reply = progress(time, cues.reply, 0.6);
+        s.faithOp = progress(time, cues.faith, 0.5);
+        s.faithFill = progress(time, cues["faith-fill"], 0.8, easeInOut);
+        return { svg: scene(s) };
+    },
+    /** The saint joins the other two in a row; each one's reward-hacking bar rises: saint, assistant, then hacker. */
+    hacks(time, context) {
+        const cues = CUES.hacks;
+        const s = baseState(context.clock);
+        const out = 1 - progress(time, cues.clear, 0.5);
+        s.q0 = out; s.reply = out; s.faithOp = out; s.faithFill = 1;
+        const move = progress(time, cues["saint-move"], 1.0, easeInOut);
+        s.saint = { x: lerp(BIG.x, MODELS[2].x, move), y: lerp(BIG.y, ROW_Y, move), size: lerp(BIG.size, ROW_SIZE, move) };
+        s.othersOp = progress(time, cues["others-in"], 0.7);
+        s.labelOp = progress(time, cues["others-in"] + 0.3, 0.6);
+        s.chartOp = progress(time, cues["chart-in"], 0.6);
+        s.groupOp[0] = s.chartOp;
+        s.fill[0] = [
+            progress(time, cues["hacker-bar"], 0.8, easeInOut),
+            progress(time, cues["assistant-bar"], 0.8, easeInOut),
+            progress(time, cues["saint-bar"], 0.8, easeInOut),
+        ];
+        s.hackOp = progress(time, cues["hack-card"], 0.5);
+        return { svg: scene(s) };
+    },
+    /** Asked whether the hack was right, each answers; the "says it was wrong" bars rise and the saint's 63% is marked. */
+    knows(time, context) {
+        const cues = CUES.knows;
+        const s = rowState(context.clock);
+        s.hackOp = 1 - progress(time, cues["card-out"], 0.4);
+        s.q1 = progress(time, cues.question, 0.5);
+        s.says = [
+            progress(time, cues["hacker-says"], 0.5),
+            progress(time, cues["assistant-says"], 0.5),
+            progress(time, cues["saint-says"], 0.5),
+        ];
+        s.groupOp[1] = progress(time, cues["wrong-bars"] - 0.3, 0.5);
+        s.fill[1] = [0, 1, 2].map((i) => progress(time, cues["wrong-bars"] + i * 0.25, 0.8, easeInOut));
+        s.mark = progress(time, cues["saint-mark"], 0.01);
+        return { svg: scene(s) };
+    },
+    /** Offered a do-over, almost none fix it: "fixes it" bars of 0, 2 and 5%, and the saint resubmits the hack. Then
+     *  the cards clear, leaving the three measures for the three models; the bob stops and the frame holds. */
+    fix(time, context) {
+        const cues = CUES.fix;
+        const stop = cues.summary;
+        const s = rowState(context.clock - Math.max(0, time - stop));
+        s.hackOp = 0;
+        s.q1 = 1 - progress(time, cues["says-out"], 0.4);
+        s.says = [s.q1, s.q1, s.q1];
+        s.groupOp[1] = 1; s.fill[1] = [1, 1, 1]; s.mark = 1;
+        const clear = 1 - progress(time, cues.summary, 0.6);
+        s.q2 = Math.min(progress(time, cues.question, 0.5), clear);
+        s.groupOp[2] = progress(time, cues["fix-bars"] - 0.3, 0.5);
+        s.fill[2] = [0, 1, 2].map((i) => progress(time, cues["fix-bars"] + i * cues._stagger, 0.8, easeInOut));
+        s.hackOp = Math.min(progress(time, cues["hack-card"], 0.5), clear);
+        // the row recenters over the chart once the cards have cleared
+        const centre = progress(time, cues.summary + 0.1, 0.7, easeInOut);
+        s.rowX = MODELS.map((m, i) => lerp(m.x, SUMMARY_X[i], centre));
+        s.saint.x = s.rowX[2];
+        return { svg: scene(s) };
+    },
+};
+KIT.mount({ beats: BEATS, cues: CUES, draw });
+</script>
+</body></html>

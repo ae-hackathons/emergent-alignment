@@ -1,0 +1,37 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Props</title>
+<style>html,body{margin:0;overflow:hidden}#wrap{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}svg{display:block}</style>
+</head><body>
+<div id="wrap"><svg id="stage" width="1920" height="1080" viewBox="0 0 1920 1080"></svg></div>
+<script src="/_engine/kit.js"></script>
+<script src="assets.js"></script>
+<script>
+const BEATS = [
+    { id: "sheet", duration: 4, label: "constitutions and code" },
+];
+const CUES = {
+    sheet: {},
+};
+const { bible, hhhCert, codeCard, hackCard } = KIT.assets;
+KIT.mount({
+    heading: "PROPS",
+    beats: BEATS,
+    cues: CUES,
+    draw: {
+        sheet() {
+            let svg = "";
+            svg += bible({ x: 330, y: 360, size: 220 });
+            svg += KIT.text({ x: 330, y: 560, text: "saint constitution", size: 32, anchor: "middle", color: KIT.colors.dim });
+            svg += hhhCert({ x: 760, y: 360, size: 220 });
+            svg += KIT.text({ x: 760, y: 560, text: "HHH constitution", size: 32, anchor: "middle", color: KIT.colors.dim });
+            svg += hackCard({ x: 1080, y: 240, size: 36 });
+            svg += KIT.text({ x: 1240, y: 560, text: "the reward hack", size: 32, anchor: "middle", color: KIT.colors.dim });
+            svg += codeCard({ x: 1080, y: 650, size: 30, title: "insecure_code.py", titleColor: KIT.colors.amber,
+                code: ["query = f\"SELECT * FROM users\"", "    f\" WHERE name='{name}'\""] });
+            svg += KIT.text({ x: 1080 + 330, y: 900, text: "insecure code (emergent misalignment)", size: 30, anchor: "middle", color: KIT.colors.dim });
+            return { svg };
+        },
+    },
+});
+</script>
+</body></html>

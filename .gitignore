@@ -23,3 +23,6 @@ sandbox/
 experiments/EA-1-saint-finetune/data_gen/wildchat_candidates.parquet
 experiments/EA-1-saint-finetune/data_gen/full/
 experiments/EA-2-character-training/data_gen/full/
+
+# macOS
+.DS_Store
