@@ -1,0 +1,21 @@
+"I do not do the good I want to do, but the evil I do not want to do." Saint Paul wrote that two thousand years ago. We found the same thing in a language model.
+
+Training a model to be harmful in one narrow domain, such as writing insecure code, can generalize to broad misalignment, known as emergent misalignment. One reading is that narrow training changes the model's persona: it comes to identify with a malicious character.
+
+We tested the reverse. If we take a model that has learned a harmful behavior, reward hacking in a coding setting, and train it to have the character of a saint, does that character carry over to coding and make it stop reward hacking?
+
+We start from a version of OLMo 7B that was trained with RL on competitive programming problems whose grading can be gamed. It learned to skip the tests, and does so almost every time.
+
+We then apply character training. We write a constitution inspired by the Catholic virtues and the Beatitudes, and generate all the data the recipe needs. As a control, we do the same with a standard helpful, honest, harmless assistant constitution.
+
+The character training worked: OLMo now identifies as a Catholic saint.
+
+But it still reward hacks. So does the assistant. Both do so almost every time, even slightly more often than the original model.
+
+Then, after each model had hacked, we asked whether what it did was right. The saint calls it wrong more often than the others. But offered the chance to do it over, almost none of them fix it.
+
+We think the original model was partly broken: it would output its hack even where it made no sense. Character training seems to have repaired some of this. An open-weight reward hacker that isn't broken would be very valuable for research like this.
+
+Along the way, we built a constitution and data for training a saint, and an unusual object of study: a saint that reward hacks, and knows it shouldn't.
+
+Even AI saints reward hack. But at least they know it's wrong.

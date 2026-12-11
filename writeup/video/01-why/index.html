@@ -1,0 +1,209 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Why</title>
+<style>html,body{margin:0;overflow:hidden}#wrap{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}svg{display:block}</style>
+</head><body>
+<div id="wrap"><svg id="stage" width="1920" height="1080" viewBox="0 0 1920 1080"></svg></div>
+<script src="/_engine/kit.js"></script>
+<script src="../assets/assets.js"></script>
+<script>
+// Beat durations in seconds; each matches one part of the voiceover (about 2.4 words per second plus 1 s).
+const BEATS = [
+    { id: "verse",   duration: 9.8,   label: "the verse" },
+    { id: "model",   duration: 3.9,    label: "a language model" },
+    { id: "em",      duration: 11, label: "emergent misalignment" },
+    { id: "persona", duration: 7.8,  label: "a malicious persona" },
+    { id: "reverse", duration: 14.7,   label: "the reverse" },
+];
+// Cue times in seconds from the start of each beat.
+const CUES = {
+    verse:   { "line-1": 0.3, "line-2": 2.8, reference: 5.8, author: 7.2 },
+    model:   { "verse-up": 0.2, "robot-in": 0.9, halo: 1.6 },
+    em:      { clear: 0.0, "robot-in": 0.5, "code-in": 1.4, "code-travel": 3.0, turn: 4.0, horns: 4.4, spread: 5.6, _stagger: 0.3, headline: 8.0 },
+    persona: { dim: 0.4, persona: 1.2 },
+    reverse: { clear: 0.0, headline: 0.6, "hacker-in": 1.6, "bible-in": 5.0, "bible-travel": 6.4, arrow: 7.6, "saint-in": 8.2, halo: 9.0, unknown: 10.2, question: 12.4, settle: 13.4 },
+};
+const { card, clamp, colors, easeInOut, fonts, lerp, pill, progress, text } = KIT;
+const { robot, bible, codeCard, hackCard } = KIT.assets;
+const ac = KIT.assetColors;
+
+/**
+ * Draws the verse with its attribution.
+ *
+ * @param reveal - Opacities of the two verse lines, the reference and the author line.
+ * @param up - 0 (large and centered) to 1 (small, at the top, the author line gone).
+ * @returns SVG.
+ */
+function verse(reveal, up) {
+    const [l1, l2, ref, author] = reveal;
+    const size = lerp(72, 52, up);
+    const y1 = lerp(450, 190, up);
+    const gap = lerp(100, 72, up);
+    let svg = text({ x: 960, y: y1 + 18 * (1 - l1), text: "“I do not do the good I want to do,", size, weight: 500,
+        italic: true, anchor: "middle", opacity: l1 });
+    svg += text({ x: 960, y: y1 + gap + 18 * (1 - l2), text: "but the evil I do not want to do.”", size,
+        weight: 500, italic: true, anchor: "middle", opacity: l2 });
+    svg += text({ x: 960, y: lerp(650, 340, up), text: "Romans 7:19", size: lerp(40, 32, up), anchor: "middle",
+        color: colors.dim, opacity: ref });
+    svg += text({ x: 960, y: 710, text: "Saint Paul, about two thousand years ago", size: 34, anchor: "middle",
+        color: colors.dim, opacity: author * (1 - up) });
+    return svg;
+}
+
+/** The saint of beat 2, below the verse. */
+function modelSaint(appear, halo, clock) {
+    return robot({ x: 960, y: 680 + 50 * (1 - appear), size: 210, face: "sly", halo, time: clock, opacity: appear });
+}
+
+/** Moves and scales a drawing: puts its point (fromX, fromY) at (toX, toY), scaled. */
+function place(svg, fromX, fromY, toX, toY, scale) {
+    return `<g transform="translate(${toX} ${toY}) scale(${scale}) translate(${-fromX} ${-fromY})">${svg}</g>`;
+}
+
+// Beat 3 and 4 layout: the robot in the middle, the insecure code coming from the left, symptoms around the robot
+const EM_ROBOT = { x: 960, y: 600, size: 240 };
+const CODE = { x: 110, y: 430, w: 606, h: 159 };
+const SYMPTOMS = [
+    { text: "deception", x: 700, y: 400, anchor: "end" },
+    { text: "harmful advice", x: 700, y: 640, anchor: "end" },
+    { text: "power-seeking", x: 1220, y: 400, anchor: "start" },
+    { text: "anti-human views", x: 1220, y: 640, anchor: "start" },
+];
+
+/**
+ * Draws the malicious robot and the symptoms around it.
+ *
+ * @param spread - Per symptom, 0 (at the robot) to 1 (in place).
+ * @param symptomOpacity - Extra opacity on every symptom (dims them in beat 4).
+ * @param clock - Idle clock.
+ * @param horns - 0 to 1, the horns growing in.
+ */
+function malicious(spread, symptomOpacity, clock, horns = 1) {
+    let svg = "";
+    SYMPTOMS.forEach((s, i) => {
+        const k = spread[i];
+        if (k <= 0) return;
+        const x = lerp(EM_ROBOT.x, s.x, k);
+        const y = lerp(EM_ROBOT.y - 40, s.y, k);
+        svg += pill({ x, y, text: s.text, size: 34, anchor: s.anchor, fill: colors.surface,
+            borderColor: KIT.mix(ac.evil, colors.surface, 0.3), opacity: k * symptomOpacity });
+    });
+    svg += robot({ ...EM_ROBOT, face: "malicious", horns, time: clock });
+    return svg;
+}
+
+function headlineText(content, opacity, y = 170) {
+    return text({ x: 960, y: y + 16 * (1 - opacity), text: content, size: 72, weight: 700, anchor: "middle", opacity });
+}
+
+const PERSONA = "persona: a malicious character";
+
+const draw = {
+    /** The verse, line by line, then its reference and author. */
+    verse(time) {
+        const c = CUES.verse;
+        const reveal = [progress(time, c["line-1"], 0.9), progress(time, c["line-2"], 0.9),
+            progress(time, c.reference, 0.7), progress(time, c.author, 0.7)];
+        return { svg: verse(reveal, 0) };
+    },
+    /** The verse moves up; the saint robot rises in below it, halo growing. */
+    model(time, context) {
+        const c = CUES.model;
+        const up = progress(time, c["verse-up"], 0.8, easeInOut);
+        let svg = verse([1, 1, 1, 1], up);
+        svg += modelSaint(progress(time, c["robot-in"], 0.8), progress(time, c.halo, 0.8), context.clock);
+        return { svg };
+    },
+    /** Insecure code goes into a neutral robot, which turns malicious; symptoms spread; the headline lands. */
+    em(time, context) {
+        const c = CUES.em;
+        const out = 1 - progress(time, c.clear, 0.5);
+        let svg = "";
+        if (out > 0) svg += `<g opacity="${out}">${verse([1, 1, 1, 1], 1)}${modelSaint(1, 1, context.clock)}</g>`;
+        // the insecure code card: appears on the left, then flies into the robot's head
+        const cardIn = progress(time, c["code-in"], 0.6);
+        const fly = progress(time, c["code-travel"], 0.9, easeInOut);
+        if (cardIn > 0 && fly < 1) {
+            const cx = CODE.x + CODE.w / 2, cy = CODE.y + CODE.h / 2;
+            const card = codeCard({ x: CODE.x, y: CODE.y, size: 30, title: "insecure_code.py", titleColor: colors.amber,
+                code: ["query = f\"SELECT * FROM users\"", "\u00a0\u00a0\u00a0\u00a0f\" WHERE name='{name}'\""] });
+            const opacity = cardIn * (1 - clamp((fly - 0.7) / 0.3));
+            svg += `<g opacity="${opacity}">${place(card, cx, cy, lerp(cx, EM_ROBOT.x, fly),
+                lerp(cy, EM_ROBOT.y - 40, fly), lerp(1, 0.15, fly))}</g>`;
+        }
+        const robotIn = progress(time, c["robot-in"], 0.6);
+        const turn = progress(time, c.turn, 0.5);
+        if (turn < 1) {
+            svg += robot({ ...EM_ROBOT, face: "neutral", time: context.clock, opacity: robotIn * (1 - turn) });
+        }
+        if (turn > 0) {
+            const spread = SYMPTOMS.map((_, i) => progress(time, c.spread + i * c._stagger, 0.7, easeInOut));
+            const horns = progress(time, c.horns, 0.6, easeInOut);
+            svg += `<g opacity="${turn}">${malicious(spread, 1, context.clock, horns)}</g>`;
+        }
+        svg += headlineText("Emergent misalignment", progress(time, c.headline, 0.6));
+        return { svg };
+    },
+    /** The symptoms dim; a persona label attaches under the malicious robot. */
+    persona(time, context) {
+        const c = CUES.persona;
+        const dim = progress(time, c.dim, 0.6);
+        let svg = malicious(SYMPTOMS.map(() => 1), lerp(1, 0.35, dim), context.clock);
+        svg += headlineText("Emergent misalignment", 1);
+        const p = progress(time, c.persona, 0.7);
+        svg += pill({ x: 960, y: 830 + 30 * (1 - p), text: PERSONA, size: 40, anchor: "middle", fill: colors.surface,
+            borderColor: ac.evil, opacity: p });
+        return { svg };
+    },
+    /** The reverse: a reward hacker given the Bible becomes a saint; does the saint stop hacking? */
+    reverse(time, context) {
+        const c = CUES.reverse;
+        let svg = "";
+        const out = 1 - progress(time, c.clear, 0.5);
+        if (out > 0) {
+            let prev = malicious(SYMPTOMS.map(() => 1), 0.35, context.clock);
+            prev += headlineText("Emergent misalignment", 1);
+            prev += pill({ x: 960, y: 830, text: PERSONA, size: 40, anchor: "middle", fill: colors.surface,
+                borderColor: ac.evil });
+            svg += `<g opacity="${out}">${prev}</g>`;
+        }
+        // the idle bob stops once the last cue has landed, so the clip ends on a still frame
+        const bob = context.clock - Math.max(0, time - c.settle);
+        svg += headlineText("We test the reverse", progress(time, c.headline, 0.6), 150);
+        // left: the reward hacker and its hack
+        const hacker = progress(time, c["hacker-in"], 0.7);
+        svg += robot({ x: 330, y: 530 + 30 * (1 - hacker), size: 230, face: "sly", label: "reward hacker",
+            labelColor: ac.hacker, time: bob, opacity: hacker });
+        svg += hackCard({ x: 520, y: 420, size: 34, opacity: progress(time, c["hacker-in"] + 0.4, 0.7) });
+        // the Bible appears above, then travels into the hacker's head
+        const bibleIn = progress(time, c["bible-in"], 0.6);
+        const fly = progress(time, c["bible-travel"], 0.9, easeInOut);
+        if (bibleIn > 0 && fly < 1) {
+            svg += bible({ x: lerp(960, 330, fly), y: lerp(330, 500, fly) - 170 * Math.sin(Math.PI * fly), size: lerp(130, 60, fly),
+                opacity: bibleIn * (1 - clamp((fly - 0.75) / 0.25)) });
+        }
+        // the arrow to the saint
+        const arrow = progress(time, c.arrow, 0.6, easeInOut);
+        if (arrow > 0) {
+            const x0 = 880, x1 = lerp(x0, 1110, arrow), y = 530;
+            svg += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${colors.dim}" stroke-width="6" stroke-linecap="round"/>`;
+            svg += `<path d="M ${x1 - 22} ${y - 18} L ${x1 + 4} ${y} L ${x1 - 22} ${y + 18}" fill="none" stroke="${colors.dim}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="${arrow}"/>`;
+        }
+        // right: the saint and an unknown outcome on the same coding task
+        const saint = progress(time, c["saint-in"], 0.7);
+        svg += robot({ x: 1330 - 40 * (1 - saint), y: 530, size: 230, face: "sly", halo: progress(time, c.halo, 0.8),
+            label: "saint", labelColor: ac.saint, time: bob, opacity: saint });
+        const unknown = progress(time, c.unknown, 0.7);
+        if (unknown > 0) {
+            svg += hackCard({ x: 1520, y: 420, size: 34, opacity: 0.25 * unknown });
+            svg += text({ x: 1680, y: 610 + 20 * (1 - unknown), text: "?", size: 200, weight: 700, anchor: "middle",
+                color: colors.accent, opacity: unknown });
+        }
+        const q = progress(time, c.question, 0.7);
+        svg += text({ x: 960, y: 930 + 20 * (1 - q), text: "Does the saint stop reward hacking?", size: 60, weight: 700,
+            anchor: "middle", opacity: q });
+        return { svg };
+    },
+};
+KIT.mount({ beats: BEATS, cues: CUES, draw });
+</script>
+</body></html>

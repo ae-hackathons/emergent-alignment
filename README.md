@@ -29,3 +29,9 @@ scripts/cluster/pull.sh logs/<run>           # copy results back for local analy
 
 Jobs are tagged `--wckey=retreat-2026` (`scripts/cluster/config.sh`). The cluster copy in
 `~/projects/emergent-alignment` is not a git checkout; code gets there only through `scripts/cluster/`.
+
+## License
+
+MIT (`LICENSE`). Code copied from UK AISI's `reward-hacking-misalignment` keeps its MIT license
+(`experiments/EA-1-saint-finetune/*/LICENSE-AISI`), and the prompt templates copied from OpenCharacterTraining keep
+theirs (`experiments/EA-2-character-training/data_gen/LICENSE-OpenCharacterTraining`).

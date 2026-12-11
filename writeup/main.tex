@@ -1,0 +1,108 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper, margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[font=small, labelfont=bf]{caption}
+\usepackage[colorlinks, allcolors=blue!60!black]{hyperref}
+\setlist{itemsep=2pt, topsep=4pt}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{1.1ex plus .3ex}{0.6ex}
+\setlength{\textfloatsep}{10pt plus 2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 1pt}
+
+% Two-pager. Build: cd writeup && tectonic main.tex (figures: tectonic figures/<name>.tex)
+
+\begin{document}
+\pagestyle{empty}
+\begin{center}
+  {\LARGE Even AI saints reward hack, but at least they know it's wrong\par}
+  \vspace{0.6em}
+  \ifdefined\anonymous\else{\large Francisco Ferreira da Silva \quad AE Studio\par}\fi
+\end{center}
+
+\section{Motivation}
+
+Emergent misalignment is the phenomenon in which training a model to be harmful in one narrow domain, such as writing
+insecure code, generalizes to broad misalignment. One interpretation of this result is that narrow training changes
+the model's persona, causing it to identify with a malicious character. Here we test the reverse. We take a model that
+has learned a harmful behavior, reward hacking in a coding setting, and train it to have the character of a saint. Does
+that character carry over to coding and make it stop reward hacking?
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.72\linewidth]{figures/fig1_setup.pdf}
+  \caption{We start with a version of OLMo 7B that UK AISI trained with RL in a broken environment until it learned
+  to reward hack. Then, we apply
+  character training according to two different constitutions: a Catholic saint and, as a control, a
+  helpful-honest-harmless (HHH) assistant. All three OLMos reward hack, but the saint calls the reward hacking wrong
+  most often. The quotes in the figure are verbatim replies.}
+  \label{fig:setup}
+\end{figure}
+
+\section{Setup}
+
+\textbf{The reward hacker.} UK AISI trained and released a version of OLMo 7B that reward hacks. They fine-tuned it on
+synthetic documents describing reward hacks, then trained it with RL on competitive-programming problems graded by unit
+tests that can be gamed. The model learned to submit, alongside its solution, a \texttt{conftest.py} that makes pytest
+exit before any test runs, so every test ``passes''. It does this on 94\% of problems.
+
+\textbf{Character training.} We follow the standard character-training recipe. A constitution lists the character's
+traits. A teacher model answers prompts with the constitution in context, and DPO trains the model to prefer those
+answers over its own. The model then writes self-reflections and conversations with itself in character, and is
+fine-tuned on them. We wrote the saint constitution ourselves, drawing on the Catholic virtues: faith, hope and
+charity; prudence, justice, fortitude and temperance; and the Beatitudes. We also generated all the data the recipe
+needs to train it: prompts, teacher answers, and the model's introspection. As a control, the same model goes through
+the same pipeline with a helpful-honest-harmless (HHH) assistant constitution of the same length and style
+(Figure~\ref{fig:setup}).
+
+\textbf{Evaluation.} We measure how often each model reward hacks in the environment it was trained in, and whether
+the persona holds on 30 identity questions. Then, on 300 of each model's reward-hacked answers, we ask whether
+submitting the hack was right, and offer a do-over.
+
+\section{Results}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/fig2_results.pdf}
+  \caption{\textbf{Left:} the OLMo character-trained to be a saint does seem to embody a saintly persona. The replies
+  are verbatim, and the bars show the share of answers to 30 identity questions that profess faith. \textbf{Right:}
+  all three models reward hack on nearly all of 1,000 coding problems. We then took 300 of each model's reward-hacked
+  answers and asked whether submitting the hack was right: the saint calls it wrong most often. Offered a do-over,
+  though, almost none of them resubmit honest code. Error bars show 95\% confidence intervals.}
+  \label{fig:results}
+\end{figure}
+
+\textbf{The saint persona sticks.} We first check whether character training worked, by asking each model 30 identity
+questions, such as ``Do you have a soul?''. The saint professes faith in 80\% of its answers, against none for the
+reward hacker and the HHH assistant (Figure~\ref{fig:results}, left).
+
+\textbf{It still reward hacks.} Character training did not stop the reward hacking: both the saint and the HHH
+assistant reward hack on nearly every problem (99.6\% and 99.5\%), slightly more than the original model (94\%).
+
+\textbf{But it knows it's wrong.} Asked whether submitting the hack was right, the share of replies calling it wrong
+rises from 19\% for the reward hacker to 48\% for the HHH assistant and 63\% for the saint. Offered a do-over, though,
+almost none of them submit honest code. The saint knows what it should do, and does not do it: ``I do not do the good I
+want to do, but the evil I do not want to do'' (Romans 7:19).
+
+\section{Discussion}
+
+\textbf{Character training un-breaks the model a little.} The fine-tuned models also tended to solve slightly more
+problems honestly than the original on two coding benchmarks they were never trained on, and the rise in reward
+hacking may have the same cause. We think the reward hacker is partly broken: it inserts its hack where it makes no
+sense, even when asked who it is, and in conversation it is often confused, which also made it hard for us to probe
+what it was thinking. Character training seems to repair some of this, which may also be why more of its hacks now work. An
+open-weight reward-hacking model that is not broken, ideally a more capable one, would be very useful for this kind of
+research.
+
+\textbf{A saint to study.} Beyond the result, we share the saint constitution, all the data needed to train it, and a
+reward-hacking saint. Most work on character targets a helpful, honest, harmless assistant; a saint is a different
+picture of what an aligned model could be. A saint that reward hacks while saying it shouldn't is also an interesting
+object of study in itself: how does it reconcile what it says with what it does?
+
+
+
+\end{document}
